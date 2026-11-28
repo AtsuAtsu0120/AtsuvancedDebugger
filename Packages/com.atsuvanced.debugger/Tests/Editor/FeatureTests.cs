@@ -48,7 +48,7 @@ namespace Atsuvanced.Debugger.Tests
                 .Remove<ProfilerFeature>()
                 .Remove<DockedProfilerFeature>()
                 .Configure<ConsoleFeature>(f => f.Order = 10)
-                .ConfigureSettings(x => x.Trigger.Enabled = false)
+                .Configure<TriggerFeature>(f => f.IsEnabled = false)
                 .Add(custom));
 
             Assert.IsNull(s.Tabs.Find(DebugTabIds.Profiler));
@@ -118,9 +118,9 @@ namespace Atsuvanced.Debugger.Tests
         {
             var s = new DebuggerSettings();
             var c = s.Clone();
-            c.Pinned.Width = 500;
+            c.General.UiScale = 2f;
             c.Input.Toggle.ApplyBindingOverride(0, "<Keyboard>/f2");
-            Assert.AreEqual(320f, s.Pinned.Width);
+            Assert.AreEqual(1f, s.General.UiScale);
             Assert.AreNotSame(s.Input.Toggle, c.Input.Toggle);
             Assert.AreEqual("<Keyboard>/f1", s.Input.Toggle.bindings[0].effectivePath);
         }
@@ -315,7 +315,7 @@ namespace Atsuvanced.Debugger.Tests
         public void BuiltInOverlays_FollowTheirFeatures()
         {
             var red = DebugOverlayIds.Pinned(PinColor.Red);
-            var s = TestDebugger.Create(settings: x => x.Pinned.RedCorner = OverlayCorner.TopRight);
+            var s = TestDebugger.Create(configure: b => b.Configure<PinnedOverlayFeature>(f => f.RedCorner = OverlayCorner.TopRight));
             s.Tick(0f);
             Assert.IsTrue(s.Overlays.Find(DebugOverlayIds.Trigger).IsShown, "Trigger on by default.");
             Assert.IsFalse(s.Overlays.Find(red).IsShown, "Nothing pinned.");
@@ -401,10 +401,10 @@ namespace Atsuvanced.Debugger.Tests
         }
 
         [Test]
-        public void PausesOnlyWhenTheSettingIsOn_AndRestores()
+        public void PausesOnlyWhenEnabled_AndRestores()
         {
             Time.timeScale = 0.5f;
-            var s = TestDebugger.Create(settings: x => x.General.PauseTimeWhenOpen = true);
+            var s = TestDebugger.Create(configure: b => b.Configure<PauseTimeFeature>(f => f.IsEnabled = true));
             s.ShowDebugPanel();
             Assert.AreEqual(0f, Time.timeScale);
             s.HideDebugPanel();

@@ -254,7 +254,7 @@ d.GetFeature<DockedProfilerFeature>().IsDocked = true;    // FPS / ms / メモ�
 - 行の丸ボタンを押すたびに「なし → 赤 → 黄 → 緑 → 青 → なし」と色が変わります（ゲームパッドは Y）。丸はその色で塗られます
 - コードからは `PinOption(name, PinColor.Blue)` / `PinAllOptions(category, color)` / `Options.Pin(option, color)`、色の確認は `Options.GetPinColor(option)`、色ごとの解除は `ClearPinnedOptions(PinColor.Red)`
 - グループは Pin でもひとまとまりで、メンバー全員が同じ色になります
-- 色ごとの位置（四隅）と、幅・最大の高さ・透明度は設定アセットの **Pinned Options** で変更します
+- 色ごとの位置（四隅）と、幅・最大の高さ・透明度は `PinnedOverlayFeature` のプロパティで変更します（`b.Configure<PinnedOverlayFeature>(f => f.BlueCorner = OverlayCorner.TopLeft)`）
 - 見出し（**Pinned** と件数）をタップすると最小化 / 復元します（状態は次回の起動でも保持）
 - **Pinned** タブに Pin 中のオプションがツリーの形で並びます。行の丸ボタンで個別に外せます（外した行はパネルを閉じるまで残るので、押し直せば戻せます）。ヘッダーの **Unpin All** は 2 回押すと全解除します（1 回目は確認表示、3 秒で戻る）。全解除は、今は登録されていないオプションの保存済みの Pin も消します
 - 名前での Pin は同名のオプション（例: 敵の HP）すべてに当たります。`"Player/Status/HP"` のように Id（カテゴリ + 名前）で指定してください
@@ -269,7 +269,7 @@ dock.IsExpanded = false;                        // 件数と最新の 1 行だ�
 ```
 
 - バー（件数の部分）をタップで展開 / 折り畳み。行か **開く** で Console タブを開く。× で非表示
-- 行数（高さ）・透明度・初期状態は設定アセットの **Docked Console** で変更します。表示 / 展開 / 位置は次回の起動でも保持します
+- 行数（高さ）・透明度・初期状態は `DockedConsoleFeature` のプロパティ（`Lines` / `Opacity` / `VisibleAtStart` など）で変更します。表示 / 展開 / 位置は次回の起動でも保持します
 
 **自作の常駐表示**: トリガー・Pin・Docked Console / Profiler はすべて `DebugOverlay` です。同じ仕組みで追加できます。
 
@@ -428,12 +428,13 @@ AtsuDebug.Instance.Tabs.Find(DebugTabIds.Console)
 
 ## 構成を変える（Feature とメソッドチェーン）
 
-URP が SRP の上に作られているのと同じように、組み込みのタブ・常駐表示・ショートカットはすべて **Feature**（`DebuggerFeature`）として公開 API の上に作られています。どの Feature を入れるかは、起動前に `DebuggerBuilder` のメソッドチェーンで決めます（既定はすべての組み込み Feature と設定アセットの値）。
+URP が SRP の上に作られているのと同じように、組み込みのタブ・常駐表示・ショートカットはすべて **Feature**（`DebuggerFeature`）として公開 API の上に作られています。どの Feature を入れるかは、起動前に `DebuggerBuilder` のメソッドチェーンで決めます（既定はすべての組み込み Feature と設定アセットの値）。Feature の設定（トリガーの位置、Pin の隅、Docked Console の行数など）は Feature のプロパティで、`Configure<T>` を使ってコードだけで行います。設定アセットにはコアの設定（パネル・PIN・言語・テーマ・入力など）だけを置きます。
 
 ```csharp
 [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterAssembliesLoaded)]
 static void ConfigureDebugger() => AtsuDebug.Configure(b => b
-    .ConfigureSettings(s => s.Trigger.Position = TriggerPosition.BottomRight)   // 設定アセットの値を上書き
+    .ConfigureSettings(s => s.General.UiScale = 1.25f)                        // 設定アセットの値を上書き
+    .Configure<TriggerFeature>(f => f.Position = TriggerPosition.BottomRight)  // Feature の設定はコードで
     .UseStorage(new MyCloudStorage())                                         // 状態の保存先
     .UseBugReporter(new MyReporter())                                          // バグ報告の送信先
     .Remove<ProfilerFeature>()                                                 // Profiler タブを入れない
@@ -466,9 +467,13 @@ public sealed class NetworkFeature : DebuggerFeature
 
 ## 設定
 
-`Edit > Project Settings > Atsuvanced Debugger`（または `Tools > Atsuvanced Debugger > Project Settings`）で設定アセットを編集します。アセットは自動で作られ、Preloaded Assets に登録されます（Resources は使いません）。
+`Edit > Project Settings > Atsuvanced Debugger`（または `Tools > Atsuvanced Debugger > Project Settings`）で設定アセットを編集します。初めて開いたときは **Create Settings Asset** を押してアセットを作ります。`Assets/AtsuvancedDebugger/AtsuDebuggerSettings.asset` に作られ、Preloaded Assets に登録されます（Resources は使いません）。アセットが勝手に作られることはありません。
 
-- トリガー（位置・起動方式・サイズ）、エントリーコード（PIN）、言語（Auto / English / 日本語）、テーマ（Dark / Light）、ショートカット、Pin / Docked Console / Docked Profiler、バグ報告の保存先など
+- アセットがなくても Play Mode は既定の設定で動きます（Console に作成を促す警告が出ます）
+- ビルドは、アセットがない、または Preloaded Assets に入っていないと、理由を表示して止まります。Preloaded Assets から外れているときは、画面の **Register as Preloaded Asset** で戻せます
+
+- エントリーコード（PIN）、言語（Auto / English / 日本語）、テーマ（Dark / Light）、ショートカット（入力）、ログの件数、バグ報告の保存先など
+- トリガー・Pin・Docked Console / Profiler・一時停止など Feature の設定はここには無く、コードで `Configure<T>` を使って行います
 - 「Disable for current build target」で `ATSU_DEBUGGER_DISABLED` を切り替え（無効化したビルドからは設定アセットとテーマが外れます）
 - 「Clear Saved State」で Pin や保存したオプションの値などを消去（実行時は `AtsuDebug.ClearSavedState()`）
 

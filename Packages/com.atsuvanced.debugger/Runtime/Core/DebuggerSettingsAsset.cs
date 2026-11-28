@@ -9,14 +9,18 @@ namespace Atsuvanced.Debugger
 {
     /// <summary>
     ///     Project-wide settings and UI resources: the serialized defaults that <c>DebuggerBuilder.CreateDefault</c> starts
-    ///     from (like a Render Pipeline Asset). Which features run is decided in code with the builder. Created automatically
-    ///     by the editor
-    ///     (Assets/AtsuvancedDebugger/AtsuDebuggerSettings.asset) and registered as a Preloaded Asset,
-    ///     so it is available in players without a Resources folder.
+    ///     from (like a Render Pipeline Asset). Which features run, and their settings, are decided in code with the builder.
+    ///     Created with the Create button in Project Settings &gt; Atsuvanced Debugger
+    ///     (Assets/AtsuvancedDebugger/AtsuDebuggerSettings.asset) and registered as a Preloaded Asset, so it is available in
+    ///     players without a Resources folder. Builds fail while it is missing or not preloaded.
     /// </summary>
     [CreateAssetMenu(menuName = "Atsuvanced Debugger/Settings", fileName = "AtsuDebuggerSettings")]
     public sealed class DebuggerSettingsAsset : ScriptableObject
     {
+        /// <summary>The package's theme (assigned to new assets, and used in the editor while no asset exists).</summary>
+        internal const string PackageThemePath =
+            "Packages/com.atsuvanced.debugger/Runtime/UI/Styles/AtsuDebuggerTheme.tss";
+
         private static DebuggerSettingsAsset s_instance;
         [SerializeField] private DebuggerSettings _settings = new();
 

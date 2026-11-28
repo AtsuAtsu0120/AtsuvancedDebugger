@@ -32,8 +32,7 @@ namespace Atsuvanced.Debugger.Tests
         public void State_UsesSettingsFirst_ThenPersistedValues()
         {
             var storage = new MemoryDebuggerStorage();
-            var settings = new DockedConsoleSettings { VisibleAtStart = false, Alignment = ConsoleAlignment.Bottom };
-            var s1 = new DockedConsoleState(new DebuggerState(storage), settings);
+            var s1 = new DockedConsoleState(new DebuggerState(storage), false, true, ConsoleAlignment.Bottom);
             Assert.IsFalse(s1.IsVisible);
             Assert.AreEqual(ConsoleAlignment.Bottom, s1.Alignment);
 
@@ -45,7 +44,7 @@ namespace Atsuvanced.Debugger.Tests
             s1.Alignment = ConsoleAlignment.Top; // no change
             Assert.AreEqual(3, changes);
 
-            var s2 = new DockedConsoleState(new DebuggerState(storage), settings);
+            var s2 = new DockedConsoleState(new DebuggerState(storage), false, true, ConsoleAlignment.Bottom);
             Assert.IsTrue(s2.IsVisible);
             Assert.IsFalse(s2.IsExpanded);
             Assert.AreEqual(ConsoleAlignment.Top, s2.Alignment);
@@ -85,10 +84,9 @@ namespace Atsuvanced.Debugger.Tests
             var b = new ConsoleLogBuffer(100);
             b.Add(LogType.Log, "old", null);
             b.Add(LogType.Log, "new\nsecond line", null);
-            var settings = new DockedConsoleSettings { Lines = 3 };
-            var state = new DockedConsoleState(null, settings) { IsVisible = true, IsExpanded = true };
+            var state = new DockedConsoleState(null) { IsVisible = true, IsExpanded = true };
 
-            var v = new DockedConsoleView(b, state, settings, null);
+            var v = new DockedConsoleView(b, state, 3, 0.9f, null);
             v.Tick(true);
             var bottom = LineTexts(v);
             Assert.AreEqual(3, bottom.Count);

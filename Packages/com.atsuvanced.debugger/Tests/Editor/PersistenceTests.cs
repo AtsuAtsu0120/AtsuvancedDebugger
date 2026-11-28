@@ -286,8 +286,8 @@ namespace Atsuvanced.Debugger.Tests
             var b = OptionDefinition.FromMethod("B", () => { }, "X");
             r.AddOption(a);
             r.AddOption(b);
-            var red = new PinnedOptionsView(r, new OptionViewRegistry(r), new PinnedSettings(), PinColor.Red);
-            var blue = new PinnedOptionsView(r, new OptionViewRegistry(r), new PinnedSettings(), PinColor.Blue);
+            var red = new PinnedOptionsView(r, new OptionViewRegistry(r), PinnedLayout.Default, PinColor.Red);
+            var blue = new PinnedOptionsView(r, new OptionViewRegistry(r), PinnedLayout.Default, PinColor.Blue);
             r.Pin(a, PinColor.Red);
             r.Pin(b, PinColor.Blue);
             Assert.IsTrue(red.HasEntries);
@@ -313,7 +313,7 @@ namespace Atsuvanced.Debugger.Tests
             var b = OptionDefinition.FromMethod("B", () => { }, "X");
             r.AddOption(a);
             r.AddOption(b);
-            var view = new PinnedOptionsView(r, new OptionViewRegistry(r), new PinnedSettings(), PinColor.Red);
+            var view = new PinnedOptionsView(r, new OptionViewRegistry(r), PinnedLayout.Default, PinColor.Red);
             Assert.IsFalse(view.HasEntries);
 
             r.Pin(a);
@@ -424,7 +424,7 @@ namespace Atsuvanced.Debugger.Tests
             r.AddOption(o);
             r.Pin(o);
 
-            var view = new PinnedOptionsView(r, new OptionViewRegistry(r), new PinnedSettings(), PinColor.Red,
+            var view = new PinnedOptionsView(r, new OptionViewRegistry(r), PinnedLayout.Default, PinColor.Red,
                 new DebuggerState(storage));
             Assert.IsFalse(view.IsMinimized);
             view.ToggleMinimized();
@@ -433,7 +433,7 @@ namespace Atsuvanced.Debugger.Tests
             Assert.IsTrue(view.ClassListContains("atsu-pinned--minimized"));
             view.Dispose();
 
-            var restored = new PinnedOptionsView(r, new OptionViewRegistry(r), new PinnedSettings(), PinColor.Red,
+            var restored = new PinnedOptionsView(r, new OptionViewRegistry(r), PinnedLayout.Default, PinColor.Red,
                 new DebuggerState(storage));
             Assert.IsTrue(restored.IsMinimized, "Minimized state survives a restart.");
             restored.ToggleMinimized();

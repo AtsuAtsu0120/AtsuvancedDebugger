@@ -16,42 +16,18 @@ MonoBehaviour:
     General:
       DefaultTab: system
       SortingOrder: 30000
-      PauseTimeWhenOpen: 0
       Language: 0
       Theme: 0
       UiScale: 1
       PersistState: 1
-    Trigger:
-      Enabled: 1
-      Position: 0
-      Behaviour: 0
-      Size: 48
-      ErrorNotification: 1
     EntryCode:
       Required: 0
       Code: 1234
       EveryTime: 0
     Console:
       MaximumEntries: 2000
-    DockedConsole:
-      VisibleAtStart: 0
-      Alignment: 1
-      Expanded: 1
-      Lines: 6
-      Opacity: 0.9
-    Pinned:
-      RedCorner: 0
-      YellowCorner: 1
-      GreenCorner: 2
-      BlueCorner: 3
-      Width: 320
-      MaxHeight: 0.5
-      Opacity: 0.9
     Profiler:
       HistoryFrames: 240
-      DockedAtStart: 0
-      DockedCorner: 1
-      DockedOpacity: 0.85
     BugReport:
       MaxLogEntries: 500
       Folder: AtsuvancedDebugger/BugReports

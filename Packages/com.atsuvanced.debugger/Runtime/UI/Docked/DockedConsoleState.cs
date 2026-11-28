@@ -14,15 +14,16 @@ namespace Atsuvanced.Debugger.UI
         private bool _expanded;
         private bool _visible;
 
-        public DockedConsoleState(DebuggerState state, DockedConsoleSettings settings)
+        public DockedConsoleState(DebuggerState state, bool visibleAtStart = false, bool expandedAtStart = true,
+            ConsoleAlignment alignmentAtStart = ConsoleAlignment.Bottom)
         {
             _state = state;
-            _visible = Read(VisibleKey, settings.VisibleAtStart);
-            _expanded = Read(ExpandedKey, settings.Expanded);
+            _visible = Read(VisibleKey, visibleAtStart);
+            _expanded = Read(ExpandedKey, expandedAtStart);
             var align = state?.Get(AlignmentKey);
             _alignment = align == nameof(ConsoleAlignment.Top) ? ConsoleAlignment.Top
                 : align == nameof(ConsoleAlignment.Bottom) ? ConsoleAlignment.Bottom
-                : settings.Alignment;
+                : alignmentAtStart;
         }
 
         public event Action Changed;

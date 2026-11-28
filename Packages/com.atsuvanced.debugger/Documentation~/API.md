@@ -25,7 +25,8 @@
 ```csharp
 [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterAssembliesLoaded)]
 static void ConfigureDebugger() => AtsuDebug.Configure(b => b
-    .ConfigureSettings(s => s.Trigger.Position = TriggerPosition.BottomRight)
+    .ConfigureSettings(s => s.General.UiScale = 1.25f)
+    .Configure<TriggerFeature>(f => f.Position = TriggerPosition.BottomRight)
     .UseStorage(new MyCloudStorage())
     .Remove<ProfilerFeature>()
     .Configure<OptionsFeature>(f => f.Layout = OptionsLayout.SingleTab)
@@ -33,6 +34,8 @@ static void ConfigureDebugger() => AtsuDebug.Configure(b => b
 ```
 
 ### DebuggerFeature（Renderer Feature に相当）
+
+Feature の設定は Feature 自身のプロパティで、コードだけで行います（設定アセットには持たせません）。`Configure<T>(f => ...)` で変えます。表示位置・サイズなどはインストール時に読み、`IsEnabled` / `IsVisible` などの状態は実行中にも変えられます。
 
 `OnInstall()`（タブ・セクション・オーバーレイ・イベントを登録）/ `OnUninstall()` / `OnUpdate(dt)`（Play mode で毎フレーム）。`Debugger`（`IDebugService`）から公開 API だけを使う。
 
@@ -43,12 +46,12 @@ static void ConfigureDebugger() => AtsuDebug.Configure(b => b
 | `SystemInfoFeature` | System タブ（カテゴリごとのセクション）と既定の情報 | `Order`, `IncludeDefaultInfo`, `PageFactory` |
 | `OptionsFeature` | オプションのタブ、Search / Pinned タブ | `Layout`（`CategoryTabs` / `SingleTab`）, `Order`, `SectionPageFactory`, `SearchTab`, `PinnedTab`, `SearchPageFactory`, `PinnedPageFactory` |
 | `ConsoleFeature` / `ProfilerFeature` / `BugReportFeature` | 各タブ（`SinglePageTabFeature`） | `Order`, `PageFactory` |
-| `TriggerFeature` | 画面の隅のトリガー | `IsEnabled` |
-| `PinnedOverlayFeature` | Pin したオプションの常駐表示（色ごとに 1 つ、id は `DebugOverlayIds.Pinned(color)`） | |
-| `DockedConsoleFeature` | 画面の上下のコンソール（`IDockedConsole`） | `IsVisible`, `IsExpanded`, `Alignment`, `Changed` |
-| `DockedProfilerFeature` | FPS / ms / メモリの常駐表示 | `IsDocked`, `Changed` |
+| `TriggerFeature` | 画面の隅のトリガー | `IsEnabled`（既定 true）, `Position`, `Behaviour`, `Size`, `ErrorNotification` |
+| `PinnedOverlayFeature` | Pin したオプションの常駐表示（色ごとに 1 つ、id は `DebugOverlayIds.Pinned(color)`） | `RedCorner`（左上）, `YellowCorner`（右上）, `GreenCorner`（左下）, `BlueCorner`（右下）, `GetCorner(color)`, `Width`, `MaxHeight`, `Opacity` |
+| `DockedConsoleFeature` | 画面の上下のコンソール（`IDockedConsole`） | `IsVisible`, `IsExpanded`, `Alignment`, `Changed`、初期値 `VisibleAtStart`, `ExpandedAtStart`, `AlignmentAtStart`、`Lines`, `Opacity` |
+| `DockedProfilerFeature` | FPS / ms / メモリの常駐表示 | `IsDocked`, `Changed`、`DockedAtStart`, `Corner`, `Opacity` |
 | `InputShortcutsFeature` | Toggle / Search / PreviousTab / NextTab アクション（既定 F1・Select 長押し / Ctrl+F / PageUp・PageDown・L・R） | `FocusSearch()` |
-| `PauseTimeFeature` | `General.PauseTimeWhenOpen` のとき開いている間 `Time.timeScale = 0` | |
+| `PauseTimeFeature` | `IsEnabled` のとき開いている間 `Time.timeScale = 0` | `IsEnabled`（既定 false） |
 
 ## IDebugService
 
@@ -194,17 +197,14 @@ protected override void OnUpdate(float dt)
 
 ## 設定（`DebuggerSettings`）
 
-使う Feature ごとにグループ分けしています。値は初期化時（Feature のインストール時）に読むため、実行中に変えても反映されません。実行中に変える状態は各 API で変更します（`TriggerFeature.IsEnabled`、`DockedConsoleFeature.IsVisible`、`Panel.SetEntryCode` など）。
+コア（パネル・PIN・ログのバッファ・Profiler の記録・バグ報告・入力）の設定です。Feature の設定はここには無く、Feature のプロパティで行います（上の表）。値は初期化時に読むため、実行中に変えても反映されません。実行中に変える状態は各 API で変更します（`Panel.SetEntryCode` など）。
 
 | グループ | 項目 |
 |------|------|
-| `General` | `DefaultTab`（タブ id）, `SortingOrder`, `PauseTimeWhenOpen`, `Language`, `Theme`, `UiScale`, `PersistState` |
-| `Trigger` | `Enabled`, `Position`, `Behaviour`, `Size`, `ErrorNotification` |
+| `General` | `DefaultTab`（タブ id）, `SortingOrder`, `Language`, `Theme`, `UiScale`, `PersistState` |
 | `EntryCode` | `Required`, `Code`, `EveryTime` |
 | `Console` | `MaximumEntries` |
-| `DockedConsole` | `VisibleAtStart`, `Alignment`, `Expanded`, `Lines`, `Opacity` |
-| `Pinned` | `RedCorner`（左上）, `YellowCorner`（右上）, `GreenCorner`（左下）, `BlueCorner`（右下）, `GetCorner(color)`, `Width`, `MaxHeight`, `Opacity` |
-| `Profiler` | `HistoryFrames`, `DockedAtStart`, `DockedCorner`, `DockedOpacity` |
+| `Profiler` | `HistoryFrames` |
 | `BugReport` | `MaxLogEntries`, `Folder` |
 | `Input` | `Enabled`, `Toggle`（F1、Select 1 秒長押し）, `Search`（Ctrl+F）, `PreviousTab`（PageUp、LB）, `NextTab`（PageDown、RB）, `Back`（Escape、B、マウスの戻る）, `Navigate`（十字キー、左スティック）, `Submit`（A）, `PreviousSection` / `NextSection`（LT / RT）, `Scroll`（右スティック）, `Pin`（Y）。いずれも `InputAction`。`NavigationRepeatDelay`（0.4 秒）, `NavigationRepeatInterval`（0.1 秒）, `ScrollSpeed`（1500 / 秒） |
 

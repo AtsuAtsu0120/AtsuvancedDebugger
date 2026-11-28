@@ -15,7 +15,8 @@ namespace Atsuvanced.Debugger
     ///     <code>
     /// [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterAssembliesLoaded)]
     /// static void ConfigureDebugger() => AtsuDebug.Configure(b => b
-    ///     .ConfigureSettings(s => s.Trigger.Position = TriggerPosition.BottomRight)
+    ///     .ConfigureSettings(s => s.General.UiScale = 1.25f)
+    ///     .Configure&lt;TriggerFeature&gt;(f => f.Position = TriggerPosition.BottomRight)
     ///     .UseStorage(new MyCloudStorage())
     ///     .Remove&lt;ProfilerFeature&gt;()
     ///     .Configure&lt;OptionsFeature&gt;(f => f.Layout = OptionsLayout.SingleTab)

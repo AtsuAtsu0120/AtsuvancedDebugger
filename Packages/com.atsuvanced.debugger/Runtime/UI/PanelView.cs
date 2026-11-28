@@ -256,7 +256,7 @@ namespace Atsuvanced.Debugger.UI
             if (!_panelSettings.themeStyleSheet)
             {
                 Debug.LogWarning(
-                    "[AtsuvancedDebugger] No theme assigned (DebuggerSettingsAsset missing?). The panel will be unstyled.");
+                    "[AtsuvancedDebugger] No theme assigned (the settings asset has no Theme). The panel will be unstyled.");
             }
 
             // Lives under the service's runner object (one root object in the hierarchy); stands alone without a runner.

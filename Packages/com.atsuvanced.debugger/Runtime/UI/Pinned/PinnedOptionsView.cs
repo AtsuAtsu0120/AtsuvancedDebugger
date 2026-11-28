@@ -10,6 +10,22 @@ namespace Atsuvanced.Debugger.UI
     ///     <see cref="OptionPlacement.Pinned" />). Rows are cached per option / group and reused across rebuilds.
     ///     A header with the pin count minimizes / restores the list (tap anywhere on it); the state is persisted.
     /// </summary>
+    internal readonly struct PinnedLayout
+    {
+        public static readonly PinnedLayout Default = new(320f, 0.5f, 0.9f);
+
+        public readonly float Width;
+        public readonly float MaxHeight;
+        public readonly float Opacity;
+
+        public PinnedLayout(float width, float maxHeight, float opacity)
+        {
+            Width = width;
+            MaxHeight = maxHeight;
+            Opacity = opacity;
+        }
+    }
+
     internal sealed class PinnedOptionsView : VisualElement
     {
         /// <summary>State key prefix of the minimized flag ("pinned/minimized/red" ...).</summary>
@@ -21,7 +37,7 @@ namespace Atsuvanced.Debugger.UI
 
         private readonly OptionRegistry _registry;
         private readonly ScrollView _scroll;
-        private readonly PinnedSettings _settings;
+        private readonly PinnedLayout _layout;
         private readonly DebuggerState _state;
         private readonly Label _toggle;
         private readonly Dictionary<object, IOptionEntryView> _views = new();
@@ -32,12 +48,12 @@ namespace Atsuvanced.Debugger.UI
         /// <summary>The color of the pins in this list.</summary>
         public PinColor Color { get; }
 
-        public PinnedOptionsView(OptionRegistry registry, OptionViewRegistry optionViews, PinnedSettings settings,
+        public PinnedOptionsView(OptionRegistry registry, OptionViewRegistry optionViews, PinnedLayout layout,
             PinColor color, DebuggerState state = null)
         {
             _registry = registry;
             _optionViews = optionViews;
-            _settings = settings;
+            _layout = layout;
             _state = state;
             Color = color;
             _minimizedKey = MinimizedStateKey + PinColors.Key(color);
@@ -45,8 +61,8 @@ namespace Atsuvanced.Debugger.UI
             name = "atsu-pinned-" + PinColors.Key(color);
             AddToClassList("atsu-pinned");
             AddToClassList("atsu-pinned--" + PinColors.Key(color));
-            style.maxHeight = Length.Percent(Mathf.Clamp01(settings.MaxHeight) * 100f);
-            style.opacity = Mathf.Clamp(settings.Opacity, 0.1f, 1f);
+            style.maxHeight = Length.Percent(Mathf.Clamp01(layout.MaxHeight) * 100f);
+            style.opacity = Mathf.Clamp(layout.Opacity, 0.1f, 1f);
 
             var header = new VisualElement();
             header.AddToClassList("atsu-pinned__header");
@@ -106,7 +122,7 @@ namespace Atsuvanced.Debugger.UI
             EnableInClassList("atsu-pinned--minimized", minimized);
             _scroll.EnableInClassList(UssClasses.Hidden, minimized);
             // Minimized: shrink to the header instead of keeping the configured width.
-            style.width = minimized ? new StyleLength(StyleKeyword.Auto) : _settings.Width;
+            style.width = minimized ? new StyleLength(StyleKeyword.Auto) : _layout.Width;
             _toggle.text = minimized ? "+" : "−";
             tooltip = minimized ? "Expand pinned options" : "Minimize pinned options";
             _state?.Set(_minimizedKey, minimized ? "1" : null);

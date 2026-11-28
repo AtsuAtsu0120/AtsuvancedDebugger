@@ -22,12 +22,12 @@ namespace Atsuvanced.Debugger.UI
         private IDisposable _recording;
         private float _timer;
 
-        public DockedProfilerView(DebugProfiler profiler, ProfilerSettings settings, Action open)
+        public DockedProfilerView(DebugProfiler profiler, float opacity, Action open)
         {
             _profiler = profiler;
             name = "atsu-docked-profiler";
             AddToClassList("atsu-docked-profiler");
-            style.opacity = Mathf.Clamp(settings.DockedOpacity, 0.1f, 1f);
+            style.opacity = Mathf.Clamp(opacity, 0.1f, 1f);
 
             var text = new VisualElement();
             text.AddToClassList("atsu-docked-profiler__text");

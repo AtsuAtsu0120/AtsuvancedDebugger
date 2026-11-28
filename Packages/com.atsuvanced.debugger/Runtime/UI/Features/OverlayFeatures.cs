@@ -1,4 +1,5 @@
 using System;
+using UnityEngine;
 using UnityEngine.UIElements;
 
 namespace Atsuvanced.Debugger.UI
@@ -32,25 +33,31 @@ namespace Atsuvanced.Debugger.UI
 
     // ---- Trigger ------------------------------------------------------------------------------
 
-    /// <summary>The corner hot spot that opens the panel (<see cref="TriggerSettings" />).</summary>
+    /// <summary>
+    ///     The corner hot spot that opens the panel. Configure it in code:
+    ///     <c>b.Configure&lt;TriggerFeature&gt;(f =&gt; f.Position = TriggerPosition.BottomRight)</c>.
+    ///     <see cref="Position" />, <see cref="Behaviour" /> and <see cref="Size" /> are read at installation.
+    /// </summary>
     public sealed class TriggerFeature : DebuggerFeature
     {
-        private bool? _enabled;
+        /// <summary>Whether the trigger is on screen (while the panel is closed). Can be changed at any time.</summary>
+        public bool IsEnabled { get; set; } = true;
 
-        /// <summary>
-        ///     Whether the trigger is on screen (while the panel is closed). Starts from
-        ///     <see cref="TriggerSettings.Enabled" />.
-        /// </summary>
-        public bool IsEnabled
-        {
-            get => _enabled ?? Debugger?.Settings.Trigger.Enabled ?? true;
-            set => _enabled = value;
-        }
+        /// <summary>Corner / edge of the trigger.</summary>
+        public TriggerPosition Position { get; set; } = TriggerPosition.TopLeft;
+
+        /// <summary>Gesture that opens the panel.</summary>
+        public TriggerBehaviour Behaviour { get; set; } = TriggerBehaviour.TripleTap;
+
+        /// <summary>Size of the trigger area in UI points (at least 16).</summary>
+        public float Size { get; set; } = 48f;
+
+        /// <summary>Tint the trigger red when an error is logged while the panel is closed.</summary>
+        public bool ErrorNotification { get; set; } = true;
 
         protected override void OnInstall()
         {
-            _enabled ??= Debugger.Settings.Trigger.Enabled;
-            Debugger.Overlays.Add(new TriggerOverlay(this, Debugger.Settings.Trigger));
+            Debugger.Overlays.Add(new TriggerOverlay(this));
         }
 
         protected override void OnUninstall()
@@ -63,14 +70,12 @@ namespace Atsuvanced.Debugger.UI
     internal sealed class TriggerOverlay : DebugOverlay
     {
         private readonly TriggerFeature _feature;
-        private readonly TriggerSettings _settings;
         private long _seenErrors;
 
-        public TriggerOverlay(TriggerFeature feature, TriggerSettings settings)
-            : base(DebugOverlayIds.Trigger, (OverlayAnchor)(int)settings.Position, -100)
+        public TriggerOverlay(TriggerFeature feature)
+            : base(DebugOverlayIds.Trigger, (OverlayAnchor)(int)feature.Position, -100)
         {
             _feature = feature;
-            _settings = settings;
         }
 
         public override bool IsActive => _feature.IsEnabled;
@@ -80,7 +85,7 @@ namespace Atsuvanced.Debugger.UI
         protected override VisualElement CreateContent()
         {
             Element = new TriggerElement(() => Debugger.Panel.Show());
-            Element.Configure(_settings.Behaviour, _settings.Size);
+            Element.Configure(_feature.Behaviour, Mathf.Max(16f, _feature.Size));
             return Element;
         }
 
@@ -93,7 +98,7 @@ namespace Atsuvanced.Debugger.UI
 
         protected override void OnUpdate(float unscaledDeltaTime)
         {
-            if (_settings.ErrorNotification)
+            if (_feature.ErrorNotification)
             {
                 Element.SetErrorState(Debugger.Console.GetTotalReceived(LogSeverity.Error) > _seenErrors);
             }
@@ -102,16 +107,50 @@ namespace Atsuvanced.Debugger.UI
 
     // ---- Pinned options -----------------------------------------------------------------------
 
-    /// <summary>Pinned options drawn over the game while the panel is closed (<see cref="PinnedSettings" />).</summary>
+    /// <summary>
+    ///     Pinned options drawn over the game while the panel is closed. Each pin color (<see cref="PinColor" />) is its own
+    ///     list in its own screen corner. The properties are read when a list is created (set them before installation).
+    /// </summary>
     public sealed class PinnedOverlayFeature : DebuggerFeature
     {
+        /// <summary>Screen corner of the red pins.</summary>
+        public OverlayCorner RedCorner { get; set; } = OverlayCorner.TopLeft;
+
+        /// <summary>Screen corner of the yellow pins.</summary>
+        public OverlayCorner YellowCorner { get; set; } = OverlayCorner.TopRight;
+
+        /// <summary>Screen corner of the green pins.</summary>
+        public OverlayCorner GreenCorner { get; set; } = OverlayCorner.BottomLeft;
+
+        /// <summary>Screen corner of the blue pins.</summary>
+        public OverlayCorner BlueCorner { get; set; } = OverlayCorner.BottomRight;
+
+        /// <summary>Width of the pinned options in UI points.</summary>
+        public float Width { get; set; } = 320f;
+
+        /// <summary>Maximum height as a fraction of the screen height (0-1, scrolls beyond this).</summary>
+        public float MaxHeight { get; set; } = 0.5f;
+
+        /// <summary>Opacity of the pinned options (0.1-1).</summary>
+        public float Opacity { get; set; } = 0.9f;
+
+        /// <summary>The corner of a pin color's list.</summary>
+        public OverlayCorner GetCorner(PinColor color)
+        {
+            switch (color)
+            {
+                case PinColor.Yellow: return YellowCorner;
+                case PinColor.Green: return GreenCorner;
+                case PinColor.Blue: return BlueCorner;
+                default: return RedCorner;
+            }
+        }
+
         protected override void OnInstall()
         {
-            var settings = Debugger.Settings.Pinned;
             foreach (var color in PinColors.All)
             {
-                Debugger.Overlays.Add(new PinnedOptionsOverlay(color,
-                    DebugOverlayIds.ToAnchor(settings.GetCorner(color))));
+                Debugger.Overlays.Add(new PinnedOptionsOverlay(this, color));
             }
         }
 
@@ -127,9 +166,12 @@ namespace Atsuvanced.Debugger.UI
     /// <summary>The pins of one color, over the game in that color's corner.</summary>
     internal sealed class PinnedOptionsOverlay : DebugOverlay
     {
-        public PinnedOptionsOverlay(PinColor color, OverlayAnchor anchor)
-            : base(DebugOverlayIds.Pinned(color), anchor, 20)
+        private readonly PinnedOverlayFeature _feature;
+
+        public PinnedOptionsOverlay(PinnedOverlayFeature feature, PinColor color)
+            : base(DebugOverlayIds.Pinned(color), DebugOverlayIds.ToAnchor(feature.GetCorner(color)), 20)
         {
+            _feature = feature;
             Color = color;
         }
 
@@ -141,7 +183,8 @@ namespace Atsuvanced.Debugger.UI
 
         protected override VisualElement CreateContent()
         {
-            View = new PinnedOptionsView(Debugger.Options, Debugger.OptionViews, Debugger.Settings.Pinned, Color,
+            View = new PinnedOptionsView(Debugger.Options, Debugger.OptionViews,
+                new PinnedLayout(_feature.Width, _feature.MaxHeight, _feature.Opacity), Color,
                 Debugger.State);
             return View;
         }
@@ -160,11 +203,28 @@ namespace Atsuvanced.Debugger.UI
     // ---- Docked console -----------------------------------------------------------------------
 
     /// <summary>
-    ///     The console docked to the top / bottom edge of the game screen (<see cref="DockedConsoleSettings" />). Its state is
-    ///     persisted; change it at run time through this feature (<c>Debugger.GetFeature&lt;DockedConsoleFeature&gt;()</c>).
+    ///     The console docked to the top / bottom edge of the game screen. Its state (<see cref="IsVisible" />,
+    ///     <see cref="IsExpanded" />, <see cref="Alignment" />) is persisted; change it at run time through this feature
+    ///     (<c>Debugger.GetFeature&lt;DockedConsoleFeature&gt;()</c>). The <c>*AtStart</c> properties are the values used
+    ///     before anything is persisted, and with <see cref="Lines" /> / <see cref="Opacity" /> are read at installation.
     /// </summary>
     public sealed class DockedConsoleFeature : DebuggerFeature, IDockedConsole
     {
+        /// <summary>Show the docked console on the first launch (afterwards the last state is restored).</summary>
+        public bool VisibleAtStart { get; set; }
+
+        /// <summary>Initial edge of the docked console.</summary>
+        public ConsoleAlignment AlignmentAtStart { get; set; } = ConsoleAlignment.Bottom;
+
+        /// <summary>Start expanded (log lines listed) instead of a single bar.</summary>
+        public bool ExpandedAtStart { get; set; } = true;
+
+        /// <summary>Number of log lines shown when expanded (1-30; this also decides its height).</summary>
+        public int Lines { get; set; } = 6;
+
+        /// <summary>Opacity of the docked console (0.1-1).</summary>
+        public float Opacity { get; set; } = 0.9f;
+
         private DockedConsoleOverlay _overlay;
         private DockedConsoleState _state;
 
@@ -193,7 +253,7 @@ namespace Atsuvanced.Debugger.UI
 
         protected override void OnInstall()
         {
-            _state = new DockedConsoleState(Debugger.State, Debugger.Settings.DockedConsole);
+            _state = new DockedConsoleState(Debugger.State, VisibleAtStart, ExpandedAtStart, AlignmentAtStart);
             _state.Changed += OnChanged;
             _overlay = new DockedConsoleOverlay(this);
             Debugger.Overlays.Add(_overlay);
@@ -244,7 +304,7 @@ namespace Atsuvanced.Debugger.UI
 
         protected override VisualElement CreateContent()
         {
-            View = new DockedConsoleView(Debugger.Console, _feature, Debugger.Settings.DockedConsole,
+            View = new DockedConsoleView(Debugger.Console, _feature, _feature.Lines, _feature.Opacity,
                 () => Debugger.Panel.Show(DebugTabIds.Console));
             return View;
         }
@@ -263,13 +323,22 @@ namespace Atsuvanced.Debugger.UI
     // ---- Docked profiler ----------------------------------------------------------------------
 
     /// <summary>
-    ///     FPS / frame time / memory in a screen corner while the panel is closed (<see cref="ProfilerSettings" />).
-    ///     <see cref="IsDocked" /> is persisted.
+    ///     FPS / frame time / memory in a screen corner while the panel is closed. <see cref="IsDocked" /> is persisted;
+    ///     <see cref="DockedAtStart" />, <see cref="Corner" /> and <see cref="Opacity" /> are read at installation.
     /// </summary>
     public sealed class DockedProfilerFeature : DebuggerFeature
     {
         internal const string StateKey = "profiler/docked";
         private bool _docked;
+
+        /// <summary>Show the docked profiler on the first launch (afterwards the last state is restored).</summary>
+        public bool DockedAtStart { get; set; }
+
+        /// <summary>Screen corner of the docked profiler.</summary>
+        public OverlayCorner Corner { get; set; } = OverlayCorner.TopRight;
+
+        /// <summary>Opacity of the docked profiler (0.1-1).</summary>
+        public float Opacity { get; set; } = 0.85f;
 
         /// <summary>Whether the docked profiler is shown (while the panel is closed).</summary>
         public bool IsDocked
@@ -298,7 +367,7 @@ namespace Atsuvanced.Debugger.UI
         protected override void OnInstall()
         {
             var stored = Debugger.State.Get(StateKey);
-            _docked = stored == null ? Debugger.Settings.Profiler.DockedAtStart : stored == "1";
+            _docked = stored == null ? DockedAtStart : stored == "1";
             Debugger.Overlays.Add(new DockedProfilerOverlay(this));
         }
 
@@ -314,7 +383,7 @@ namespace Atsuvanced.Debugger.UI
 
         public DockedProfilerOverlay(DockedProfilerFeature feature)
             : base(DebugOverlayIds.DockedProfiler,
-                DebugOverlayIds.ToAnchor(feature.Debugger.Settings.Profiler.DockedCorner), 10)
+                DebugOverlayIds.ToAnchor(feature.Corner), 10)
         {
             _feature = feature;
         }
@@ -325,7 +394,7 @@ namespace Atsuvanced.Debugger.UI
 
         protected override VisualElement CreateContent()
         {
-            View = new DockedProfilerView(Debugger.Profiler, Debugger.Settings.Profiler,
+            View = new DockedProfilerView(Debugger.Profiler, _feature.Opacity,
                 () => Debugger.Panel.Show(DebugTabIds.Profiler));
             return View;
         }

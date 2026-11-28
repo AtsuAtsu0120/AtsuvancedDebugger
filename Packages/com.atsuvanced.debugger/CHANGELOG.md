@@ -4,6 +4,22 @@
 
 v0.4（Pin・常駐表示・永続化）、v0.5（Profiler）、v0.6（Bug Reporter・エントリーコード）、v1.0（仕上げ）をまとめたリリース。
 
+### Changed — Feature の設定をコードだけで行う（破壊的変更）
+- Feature ごとの設定を設定アセット（`DebuggerSettings`）から外し、各 Feature のプロパティにした。`b.Configure<T>(f => ...)` で変える
+  - `Trigger` → `TriggerFeature.Position` / `Behaviour` / `Size` / `ErrorNotification`（`Enabled` は `IsEnabled` の既定値 true）
+  - `Pinned` → `PinnedOverlayFeature.RedCorner` / `YellowCorner` / `GreenCorner` / `BlueCorner` / `GetCorner` / `Width` / `MaxHeight` / `Opacity`
+  - `DockedConsole` → `DockedConsoleFeature.VisibleAtStart` / `ExpandedAtStart` / `AlignmentAtStart` / `Lines` / `Opacity`
+  - `Profiler.DockedAtStart` / `DockedCorner` / `DockedOpacity` → `DockedProfilerFeature.DockedAtStart` / `Corner` / `Opacity`（`Profiler.HistoryFrames` はコアの設定として残す）
+  - `General.PauseTimeWhenOpen` → `PauseTimeFeature.IsEnabled`
+- `TriggerSettings` / `PinnedSettings` / `DockedConsoleSettings` を削除した。設定アセット・Project Settings 画面はコアの設定（General / EntryCode / Console / Profiler / BugReport / Input）と UI リソースだけになった
+
+### Changed — 設定アセットを自動で作らない
+- プレイモードに入るとき・ビルドのとき・メニューから、設定アセットを自動で作るのをやめた。Project Settings > Atsuvanced Debugger の **Create Settings Asset** でだけ作る（作成時にパッケージのテーマを入れ、Preloaded Assets に登録する）
+- Project Settings で、アセットが Preloaded Assets に入っていなければ警告と **Register as Preloaded Asset** ボタンを出す
+- ビルドは、アセットがない / Preloaded Assets に入っていないと `BuildFailedException` で止まる（以前は黙って作って登録していた）。`ATSU_DEBUGGER_DISABLED` のビルドは対象外で、今まで通りアセットを外す
+- Editor の Play Mode はアセットがなくても、パッケージのテーマと既定の設定で動く（作成を促す警告を 1 回出す）
+- メニュー `Tools > Atsuvanced Debugger > Settings` を削除した（`Tools > Atsuvanced Debugger > Project Settings` を使う）
+
 ### Changed — 入力を Input System の `InputAction` に置き換え（破壊的変更）
 - `com.unity.inputsystem`（1.8 以上）を必須の依存にした。旧 Input Manager への対応（`ENABLE_LEGACY_INPUT_MANAGER` の分岐、`ATSU_DEBUGGER_INPUT_SYSTEM`）を削除した。Active Input Handling が旧 Input のみのときは警告を出し、ショートカットは動かない（トリガーは動く）
 - `IDebugService.Input`（`IDebugInput`）を追加した。アクション（`DebugInputActions`: Toggle / Search / PreviousTab / NextTab / Back）の `WasPerformed` / `Perform` / `AddAction` / `RemoveAction` / `Find`、`IsCapturing`

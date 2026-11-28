@@ -67,11 +67,14 @@ namespace Atsuvanced.Debugger.UI
     }
 
     /// <summary>
-    ///     Sets <c>Time.timeScale</c> to 0 while the panel is open when <see cref="GeneralSettings.PauseTimeWhenOpen" />
-    ///     is on.
+    ///     Sets <c>Time.timeScale</c> to 0 while the panel is open when <see cref="IsEnabled" /> is on (off by default):
+    ///     <c>b.Configure&lt;PauseTimeFeature&gt;(f =&gt; f.IsEnabled = true)</c>.
     /// </summary>
     public sealed class PauseTimeFeature : DebuggerFeature
     {
+        /// <summary>Pause while the panel is open. Applies from the next time the panel opens.</summary>
+        public bool IsEnabled { get; set; }
+
         private bool _paused;
         private float _savedTimeScale = 1f;
 
@@ -94,7 +97,7 @@ namespace Atsuvanced.Debugger.UI
                 return;
             }
 
-            if (_paused || !Debugger.Settings.General.PauseTimeWhenOpen)
+            if (_paused || !IsEnabled)
             {
                 return;
             }

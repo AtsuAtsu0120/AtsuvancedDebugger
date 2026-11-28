@@ -5,7 +5,7 @@ namespace Atsuvanced.Debugger
 {
     /// <summary>
     ///     Color of a pin. Each color is its own list over the game, in its own screen corner
-    ///     (<see cref="PinnedSettings" />); <see cref="None" /> = not pinned.
+    ///     (<c>PinnedOverlayFeature</c>); <see cref="None" /> = not pinned.
     /// </summary>
     public enum PinColor
     {

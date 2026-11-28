@@ -39,12 +39,15 @@ namespace Atsuvanced.Debugger
     }
 
     /// <summary>
-    ///     Start-up settings, grouped by the feature that reads them. Normally edited on <see cref="DebuggerSettingsAsset" />
+    ///     Project-wide start-up settings of the debugger core (panel, PIN, log buffer, profiler, bug reports, input).
+    ///     Normally edited on <see cref="DebuggerSettingsAsset" />
     ///     (loaded via Preloaded Assets, no Resources folder) and changed from code with
     ///     <c>DebuggerBuilder.ConfigureSettings</c>.
     ///     <para>
     ///         Every value is read when the debugger (or the feature using it) initializes; changing it afterwards has no
     ///         effect.
+    ///         Features are configured in code instead (their own properties, through
+    ///         <c>DebuggerBuilder.Configure&lt;T&gt;</c>), e.g. <c>TriggerFeature.Position</c>, <c>PinnedOverlayFeature.Width</c>.
     ///         State that changes at run time has its own API (e.g. <c>TriggerFeature.IsEnabled</c>,
     ///         <c>DockedConsoleFeature.IsVisible</c>, <see cref="IDebugPanel.SetEntryCode" />).
     ///     </para>
@@ -53,11 +56,8 @@ namespace Atsuvanced.Debugger
     public sealed class DebuggerSettings
     {
         public GeneralSettings General = new();
-        public TriggerSettings Trigger = new();
         public EntryCodeSettings EntryCode = new();
         public ConsoleSettings Console = new();
-        public DockedConsoleSettings DockedConsole = new();
-        public PinnedSettings Pinned = new();
         public ProfilerSettings Profiler = new();
         public BugReportSettings BugReport = new();
         public DebuggerInputSettings Input = new();
@@ -68,11 +68,8 @@ namespace Atsuvanced.Debugger
             return new DebuggerSettings
             {
                 General = General.Clone(),
-                Trigger = Trigger.Clone(),
                 EntryCode = EntryCode.Clone(),
                 Console = Console.Clone(),
-                DockedConsole = DockedConsole.Clone(),
-                Pinned = Pinned.Clone(),
                 Profiler = Profiler.Clone(),
                 BugReport = BugReport.Clone(),
                 Input = Input.Clone()
@@ -89,9 +86,6 @@ namespace Atsuvanced.Debugger
 
         [Tooltip("Sorting order of the debugger's UI Toolkit panel.")]
         public int SortingOrder = 30000;
-
-        [Tooltip("Set Time.timeScale to 0 while the panel is open (restored when it closes). Needs PauseTimeFeature.")]
-        public bool PauseTimeWhenOpen;
 
         [Tooltip(
             "Language of the built-in UI. Auto = Japanese when the system language is Japanese, otherwise English.")]
@@ -111,28 +105,6 @@ namespace Atsuvanced.Debugger
         public GeneralSettings Clone()
         {
             return (GeneralSettings)MemberwiseClone();
-        }
-    }
-
-    /// <summary>The corner hot spot that opens the panel (<c>TriggerFeature</c>).</summary>
-    [Serializable]
-    public sealed class TriggerSettings
-    {
-        [Tooltip("Show the trigger at start-up.")]
-        public bool Enabled = true;
-
-        public TriggerPosition Position = TriggerPosition.TopLeft;
-        public TriggerBehaviour Behaviour = TriggerBehaviour.TripleTap;
-
-        [Tooltip("Size of the trigger area in UI points.")] [Min(16)]
-        public float Size = 48f;
-
-        [Tooltip("Tint the trigger red when an error is logged while the panel is closed.")]
-        public bool ErrorNotification = true;
-
-        public TriggerSettings Clone()
-        {
-            return (TriggerSettings)MemberwiseClone();
         }
     }
 
@@ -166,95 +138,13 @@ namespace Atsuvanced.Debugger
         }
     }
 
-    /// <summary>The console docked to the top / bottom of the game screen (<c>DockedConsoleFeature</c>).</summary>
-    [Serializable]
-    public sealed class DockedConsoleSettings
-    {
-        [Tooltip(
-            "Show the docked console on the first launch (afterwards the last state is restored when Persist State is on).")]
-        public bool VisibleAtStart;
-
-        [Tooltip("Initial edge of the docked console.")]
-        public ConsoleAlignment Alignment = ConsoleAlignment.Bottom;
-
-        [Tooltip("Start expanded (log lines listed) instead of a single bar.")]
-        public bool Expanded = true;
-
-        [Tooltip("Number of log lines shown when expanded (this also decides its height).")] [Range(1, 30)]
-        public int Lines = 6;
-
-        [Tooltip("Opacity of the docked console.")] [Range(0.1f, 1f)]
-        public float Opacity = 0.9f;
-
-        public DockedConsoleSettings Clone()
-        {
-            return (DockedConsoleSettings)MemberwiseClone();
-        }
-    }
-
-    /// <summary>
-    ///     Pinned options drawn over the game (<c>PinnedOverlayFeature</c>). Each pin color (<see cref="PinColor" />) is its
-    ///     own list in its own screen corner.
-    /// </summary>
-    [Serializable]
-    public sealed class PinnedSettings
-    {
-        [Tooltip("Screen corner of the red pins.")]
-        public OverlayCorner RedCorner = OverlayCorner.TopLeft;
-
-        [Tooltip("Screen corner of the yellow pins.")]
-        public OverlayCorner YellowCorner = OverlayCorner.TopRight;
-
-        [Tooltip("Screen corner of the green pins.")]
-        public OverlayCorner GreenCorner = OverlayCorner.BottomLeft;
-
-        [Tooltip("Screen corner of the blue pins.")]
-        public OverlayCorner BlueCorner = OverlayCorner.BottomRight;
-
-        [Tooltip("Width of the pinned options in UI points.")] [Range(160f, 800f)]
-        public float Width = 320f;
-
-        [Tooltip("Maximum height of the pinned options as a fraction of the screen height (scrolls beyond this).")]
-        [Range(0.1f, 1f)]
-        public float MaxHeight = 0.5f;
-
-        [Tooltip("Opacity of the pinned options.")] [Range(0.1f, 1f)]
-        public float Opacity = 0.9f;
-
-        /// <summary>The corner of a pin color's list.</summary>
-        public OverlayCorner GetCorner(PinColor color)
-        {
-            switch (color)
-            {
-                case PinColor.Yellow: return YellowCorner;
-                case PinColor.Green: return GreenCorner;
-                case PinColor.Blue: return BlueCorner;
-                default: return RedCorner;
-            }
-        }
-
-        public PinnedSettings Clone()
-        {
-            return (PinnedSettings)MemberwiseClone();
-        }
-    }
-
-    /// <summary>Frame timing (<see cref="DebugProfiler" />) and the docked profiler (<c>DockedProfilerFeature</c>).</summary>
+    /// <summary>Frame timing (<see cref="DebugProfiler" />).</summary>
     [Serializable]
     public sealed class ProfilerSettings
     {
         [Tooltip("Number of frames kept for the frame time graph.")] [Range(30, 1000)]
         public int HistoryFrames = 240;
 
-        [Tooltip(
-            "Show the docked profiler (FPS / frame time / memory) on the first launch (afterwards the last state is restored when Persist State is on).")]
-        public bool DockedAtStart;
-
-        [Tooltip("Screen corner of the docked profiler.")]
-        public OverlayCorner DockedCorner = OverlayCorner.TopRight;
-
-        [Tooltip("Opacity of the docked profiler.")] [Range(0.1f, 1f)]
-        public float DockedOpacity = 0.85f;
 
         public ProfilerSettings Clone()
         {
