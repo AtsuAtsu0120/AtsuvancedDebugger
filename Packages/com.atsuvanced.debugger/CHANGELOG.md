@@ -4,10 +4,41 @@
 
 v0.4（Pin・常駐表示・永続化）、v0.5（Profiler）、v0.6（Bug Reporter・エントリーコード）、v1.0（仕上げ）をまとめたリリース。
 
+### Changed — 入力を Input System の `InputAction` に置き換え（破壊的変更）
+- `com.unity.inputsystem`（1.8 以上）を必須の依存にした。旧 Input Manager への対応（`ENABLE_LEGACY_INPUT_MANAGER` の分岐、`ATSU_DEBUGGER_INPUT_SYSTEM`）を削除した。Active Input Handling が旧 Input のみのときは警告を出し、ショートカットは動かない（トリガーは動く）
+- `IDebugService.Input`（`IDebugInput`）を追加した。アクション（`DebugInputActions`: Toggle / Search / PreviousTab / NextTab / Back）の `WasPerformed` / `Perform` / `AddAction` / `RemoveAction` / `Find`、`IsCapturing`
+- 設定 `Keyboard`（`KeyboardSettings` / `KeyboardShortcut`）を `Input`（`DebuggerInputSettings`）に置き換えた。各操作は `InputAction` で、複数のバインド・組み合わせ・長押しを指定できる
+- 既定のバインドを追加した: ゲームパッドの Select を 1 秒長押しでパネルの開閉、マウスの戻るボタンで戻る
+- `KeyboardShortcutsFeature` を `InputShortcutsFeature` に改名した
+- 戻る（Escape / B）は Back アクションだけで扱うようにした（以前は `NavigationCancelEvent` と、フォーカスがないときの Escape の 2 経路）。開いているドロップダウンや PIN パッドにフォーカスがあるときは、それを閉じる
+- L / R・PageUp / PageDown・戻るは、パネルを開いている間だけ有効にする（閉じている間はゲームが使える）
+- パネルのテキスト欄に入力中は、修飾キーなしの文字・編集キーでショートカットが反応しないようにした
+
+### Changed — Pin を 4 色に（破壊的変更）
+- Pin に色（`PinColor`: 赤・黄・緑・青、なし）を付けた。色ごとに別のリストとして画面の四隅に出る（既定: 赤 = 左上、黄 = 右上、緑 = 左下、青 = 右下）
+- 行の丸ボタン（ゲームパッドは Y）は押すたびに なし → 赤 → 黄 → 緑 → 青 → なし と切り替わり、丸がその色で塗られる
+- API: `OptionRegistry.Pin(option, color)` / `CyclePin` / `GetPinColor` / `HasPinned(color)` / `PinByName(name, color)` / `PinCategory(category, color)` / `ClearPinned(color)`、`PinColors`。`PinStateChanged(option, bool)` を `PinChanged(option, PinColor)` に置き換えた。拡張メソッドの `PinOption` / `PinAllOptions` / `ClearPinnedOptions` に色の引数を足した
+- 設定 `PinnedSettings.Corner` を色ごとの `RedCorner` / `YellowCorner` / `GreenCorner` / `BlueCorner` に置き換えた
+- オーバーレイの id `DebugOverlayIds.Pinned`（定数）を `DebugOverlayIds.Pinned(color)`（`pinned:red` など）に変えた。最小化の状態も色ごとに保存する
+- 保存形式: 1 行 1 件の「Id タブ 色番号」。以前の形式（Id だけの行）は赤として読む
+- 不具合修正: パネルを閉じている間に Pin を変えると、次に開いたときに一覧の丸ボタンが古い状態のままだった
+
+### Added — コントローラーだけでの操作
+- ゲームパッドだけで全タブを操作できるようにした: 十字キー / 左スティックで移動（押し続けるとリピート）、A で決定、B で戻る、LB / RB でタブ、LT / RT でセクション、右スティックでスクロール、Y で Pin
+- アクション `Navigate` / `Submit` / `PreviousSection` / `NextSection` / `Scroll` / `Pin` と、設定 `NavigationRepeatDelay` / `NavigationRepeatInterval` / `ScrollSpeed` を追加した。`IDebugInput.ReadValue<T>`、`IPageNavigator.SelectAdjacentSection` を追加した
+- ゲームパッドの移動・決定・戻るは、デバッガ自身がイベントを送るようにした。ゲームの `UI` アクションマップを無効にしても、割り当てを変えても動く
+- オプションの一覧に行カーソルを入れた（ListView は中のコントロールにフォーカスを渡せないため）。上下で行 / グループのメンバー、左右で値の変更、決定でトグル / ボタン / enum。カテゴリの見出しは左右で閉じる / 開く
+- `OptionView.OnNavigate` / `OnSubmit` / `OnCursorChanged` を追加した（独自のビューも行カーソルに応えられる）。組み込みのビュー: 数値はステップ、enum は前後の値、Flags はフラグを選んで決定で切り替え、テキスト / 数値 / 色は対応機種でオンスクリーンキーボード
+- `DebugNavigation`（`MakeFocusStop` / `FocusFirst` など）と `UssClasses.FocusStop` を追加した。左の一覧、カテゴリの見出し、Pin ボタンに使っている
+- 移動先をスクロールで見せる、端で反対側へ回り込まない、UI Toolkit が移動先を見つけられないときに最寄りの要素を探す、隠れた要素にフォーカスが残ったら戻す
+- フォーカス中のボタン・スライダー・ドロップダウン・左の一覧などの表示（USS）を追加した
+- PIN パッドもゲームパッドで操作できる（パネル用のアクションが PIN パッドの表示中も有効）
+
 ### Changed — タブバーとヘッダーの順番を入れ替え（破壊的変更を含む）
 - パネルの並びを「タブバー → ヘッダー → 内容」にした（以前は「ヘッダー → タブバー → 内容」）。ヘッダーの戻る / タイトル / ツールバーは今のページのものなので、内容の直上に置く
 - 閉じる（×）をタブバーの右端に移した。`PageChrome.Header` だけのページ（タブバーを隠す）では、ヘッダーの右端に出す
 - 左の一覧を持つタブのヘッダーのタイトルを `"タブ / セクション"` からセクション名だけにした（`SectionedPage.Title`）
+- 1 ページだけのタブ（左の一覧がないタブ）では、ヘッダーにタイトルを出さないようにした。戻る・タイトル・ツールバーのどれもないときはヘッダーごと隠す（Search タブなど）
 - USS: `.atsu-tabbar` は行のコンテナになり、タブの ScrollView は `.atsu-tabbar__tabs` になった。`.atsu-header__close` は `.atsu-panel__close` に改名。`.atsu-header` の背景色をなくした（パネルの背景のまま）
 
 ### Performance — 毎フレームの GC Alloc を 0 に

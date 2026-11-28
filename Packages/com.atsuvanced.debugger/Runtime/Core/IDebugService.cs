@@ -40,6 +40,12 @@ namespace Atsuvanced.Debugger
 
         IPageNavigator Pages { get; }
 
+        /// <summary>
+        ///     Keyboard / mouse / gamepad actions (Input System): the built-in shortcuts and your own. Read them with
+        ///     <c>WasPerformed</c>, trigger them from the game's input layer with <c>Perform</c>.
+        /// </summary>
+        IDebugInput Input { get; }
+
         /// <summary>UI drawn over the game screen (trigger, pinned options, docked console ... and your own).</summary>
         DebugOverlayRegistry Overlays { get; }
 

@@ -1,18 +1,21 @@
 using System;
 using System.Collections.Generic;
+using System.Text;
 
 namespace Atsuvanced.Debugger
 {
     /// <summary>
-    ///     Persists the pin state by <see cref="OptionDefinition.Id" />. Options registered later (e.g. on the next
+    ///     Persists the pins (id and color) by <see cref="OptionDefinition.Id" />. Options registered later (e.g. on the next
     ///     launch, or when an enemy spawns again) are pinned as soon as they appear. Unregistering an option keeps
     ///     its pin; only an explicit unpin or <see cref="OptionRegistry.ClearPinned" /> forgets it.
+    ///     <para>Stored as one "id\tcolor" line per pin (a line without a color is a red pin).</para>
     /// </summary>
     internal sealed class PinPersistence : IDisposable
     {
         internal const string StateKey = "pins";
         private const char Separator = '\n';
-        private readonly HashSet<string> _ids = new(StringComparer.Ordinal);
+        private const char ColorSeparator = '\t';
+        private readonly Dictionary<string, PinColor> _pins = new(StringComparer.Ordinal);
 
         private readonly OptionRegistry _registry;
         private readonly DebuggerState _state;
@@ -26,17 +29,25 @@ namespace Atsuvanced.Debugger
             var stored = state.Get(StateKey);
             if (!string.IsNullOrEmpty(stored))
             {
-                foreach (var id in stored.Split(Separator))
+                foreach (var line in stored.Split(Separator))
                 {
-                    if (id.Length > 0)
+                    if (line.Length == 0)
                     {
-                        _ids.Add(id);
+                        continue;
+                    }
+
+                    var tab = line.LastIndexOf(ColorSeparator);
+                    var id = tab < 0 ? line : line.Substring(0, tab);
+                    var color = tab < 0 ? PinColor.Red : PinColors.Parse(line.Substring(tab + 1));
+                    if (id.Length > 0 && PinColors.IsColor(color))
+                    {
+                        _pins[id] = color;
                     }
                 }
             }
 
             registry.OptionAdded += OnOptionAdded;
-            registry.PinStateChanged += OnPinStateChanged;
+            registry.PinChanged += OnPinChanged;
             registry.PinsCleared += OnPinsCleared;
 
             foreach (var o in registry.Options.ToArrayCopy())
@@ -47,25 +58,31 @@ namespace Atsuvanced.Debugger
             // Options pinned before persistence was attached are remembered too.
             foreach (var o in registry.PinnedOptions)
             {
-                _ids.Add(o.Id);
+                _pins[o.Id] = registry.GetPinColor(o);
             }
 
             Write(false);
         }
 
         /// <summary>Ids that will be pinned when registered (for tests / diagnostics).</summary>
-        public IReadOnlyCollection<string> PinnedIds => _ids;
+        public IReadOnlyCollection<string> PinnedIds => _pins.Keys;
+
+        /// <summary>The stored color of an id (None when not stored).</summary>
+        public PinColor GetStoredColor(string id)
+        {
+            return id != null && _pins.TryGetValue(id, out var c) ? c : PinColor.None;
+        }
 
         public void Dispose()
         {
             _registry.OptionAdded -= OnOptionAdded;
-            _registry.PinStateChanged -= OnPinStateChanged;
+            _registry.PinChanged -= OnPinChanged;
             _registry.PinsCleared -= OnPinsCleared;
         }
 
         private void OnOptionAdded(OptionDefinition option)
         {
-            if (!_ids.Contains(option.Id) || _registry.IsPinned(option))
+            if (!_pins.TryGetValue(option.Id, out var color) || _registry.GetPinColor(option) == color)
             {
                 return;
             }
@@ -73,7 +90,7 @@ namespace Atsuvanced.Debugger
             _restoring = true;
             try
             {
-                _registry.Pin(option);
+                _registry.Pin(option, color);
             }
             finally
             {
@@ -81,13 +98,14 @@ namespace Atsuvanced.Debugger
             }
         }
 
-        private void OnPinStateChanged(OptionDefinition option, bool pinned)
+        private void OnPinChanged(OptionDefinition option, PinColor color)
         {
-            if (pinned)
+            if (color != PinColor.None)
             {
                 // Group members pulled in by a restored pin are remembered too (saved with the next change).
-                if (_ids.Add(option.Id))
+                if (!_pins.TryGetValue(option.Id, out var stored) || stored != color)
                 {
+                    _pins[option.Id] = color;
                     Write(!_restoring);
                 }
 
@@ -100,7 +118,7 @@ namespace Atsuvanced.Debugger
                 return;
             }
 
-            if (_ids.Remove(option.Id))
+            if (_pins.Remove(option.Id))
             {
                 Write(true);
             }
@@ -108,18 +126,35 @@ namespace Atsuvanced.Debugger
 
         private void OnPinsCleared()
         {
-            if (_ids.Count == 0)
+            if (_pins.Count == 0)
             {
                 return;
             }
 
-            _ids.Clear();
+            _pins.Clear();
             Write(true);
         }
 
         private void Write(bool save)
         {
-            _state.Set(StateKey, _ids.Count == 0 ? null : string.Join(Separator.ToString(), _ids));
+            string text = null;
+            if (_pins.Count > 0)
+            {
+                var sb = new StringBuilder();
+                foreach (var pair in _pins)
+                {
+                    if (sb.Length > 0)
+                    {
+                        sb.Append(Separator);
+                    }
+
+                    sb.Append(pair.Key).Append(ColorSeparator).Append((int)pair.Value);
+                }
+
+                text = sb.ToString();
+            }
+
+            _state.Set(StateKey, text);
             if (save)
             {
                 _state.Save();

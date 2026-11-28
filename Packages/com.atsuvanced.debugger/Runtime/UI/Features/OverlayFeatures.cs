@@ -7,9 +7,16 @@ namespace Atsuvanced.Debugger.UI
     public static class DebugOverlayIds
     {
         public const string Trigger = "trigger";
-        public const string Pinned = "pinned";
+        /// <summary>Prefix of the pinned lists' ids ("pinned:red" ...). Use <see cref="Pinned" /> for one color.</summary>
+        public const string PinnedPrefix = "pinned:";
         public const string DockedConsole = "docked-console";
         public const string DockedProfiler = "docked-profiler";
+
+        /// <summary>Id of the list of pins of <paramref name="color" /> over the game.</summary>
+        public static string Pinned(PinColor color)
+        {
+            return PinnedPrefix + PinColors.Key(color);
+        }
 
         internal static OverlayAnchor ToAnchor(OverlayCorner corner)
         {
@@ -100,28 +107,41 @@ namespace Atsuvanced.Debugger.UI
     {
         protected override void OnInstall()
         {
-            Debugger.Overlays.Add(new PinnedOptionsOverlay(DebugOverlayIds.ToAnchor(Debugger.Settings.Pinned.Corner)));
+            var settings = Debugger.Settings.Pinned;
+            foreach (var color in PinColors.All)
+            {
+                Debugger.Overlays.Add(new PinnedOptionsOverlay(color,
+                    DebugOverlayIds.ToAnchor(settings.GetCorner(color))));
+            }
         }
 
         protected override void OnUninstall()
         {
-            Debugger.Overlays.Remove(DebugOverlayIds.Pinned);
+            foreach (var color in PinColors.All)
+            {
+                Debugger.Overlays.Remove(DebugOverlayIds.Pinned(color));
+            }
         }
     }
 
+    /// <summary>The pins of one color, over the game in that color's corner.</summary>
     internal sealed class PinnedOptionsOverlay : DebugOverlay
     {
-        public PinnedOptionsOverlay(OverlayAnchor anchor) : base(DebugOverlayIds.Pinned, anchor, 20)
+        public PinnedOptionsOverlay(PinColor color, OverlayAnchor anchor)
+            : base(DebugOverlayIds.Pinned(color), anchor, 20)
         {
+            Color = color;
         }
+
+        public PinColor Color { get; }
 
         internal PinnedOptionsView View { get; private set; }
 
-        public override bool IsActive => View?.HasEntries ?? Debugger.Options.PinnedOptions.Count > 0;
+        public override bool IsActive => View?.HasEntries ?? Debugger.Options.HasPinned(Color);
 
         protected override VisualElement CreateContent()
         {
-            View = new PinnedOptionsView(Debugger.Options, Debugger.OptionViews, Debugger.Settings.Pinned,
+            View = new PinnedOptionsView(Debugger.Options, Debugger.OptionViews, Debugger.Settings.Pinned, Color,
                 Debugger.State);
             return View;
         }

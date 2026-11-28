@@ -40,7 +40,10 @@ MonoBehaviour:
       Lines: 6
       Opacity: 0.9
     Pinned:
-      Corner: 2
+      RedCorner: 0
+      YellowCorner: 1
+      GreenCorner: 2
+      BlueCorner: 3
       Width: 320
       MaxHeight: 0.5
       Opacity: 0.9
@@ -52,28 +55,262 @@ MonoBehaviour:
     BugReport:
       MaxLogEntries: 500
       Folder: AtsuvancedDebugger/BugReports
-    Keyboard:
+    Input:
       Enabled: 1
       Toggle:
-        Key: 282
-        Control: 0
-        Shift: 0
-        Alt: 0
+        m_Name: Toggle
+        m_Type: 1
+        m_ExpectedControlType: 
+        m_Id: 9783b5b0-c056-4b66-a6bc-d07485d7b7c2
+        m_Processors: 
+        m_Interactions: 
+        m_SingletonActionBindings:
+        - m_Name: 
+          m_Id: 5148bd7f-babb-4728-857f-9efc0908febc
+          m_Path: <Keyboard>/f1
+          m_Interactions: 
+          m_Processors: 
+          m_Groups: 
+          m_Action: Toggle
+          m_Flags: 0
+        - m_Name: 
+          m_Id: 7d111649-1766-438e-a5b4-f6f4b6a5f71d
+          m_Path: <Gamepad>/select
+          m_Interactions: hold(duration=1)
+          m_Processors: 
+          m_Groups: 
+          m_Action: Toggle
+          m_Flags: 0
+        m_Flags: 0
       Search:
-        Key: 102
-        Control: 1
-        Shift: 0
-        Alt: 0
+        m_Name: Search
+        m_Type: 1
+        m_ExpectedControlType: 
+        m_Id: 5d2f9d7b-51dd-4620-a21f-b91aed77706e
+        m_Processors: 
+        m_Interactions: 
+        m_SingletonActionBindings:
+        - m_Name: OneModifier
+          m_Id: a68c1349-f123-43a2-a302-333fa642d268
+          m_Path: OneModifier
+          m_Interactions: 
+          m_Processors: 
+          m_Groups: 
+          m_Action: Search
+          m_Flags: 4
+        - m_Name: Modifier
+          m_Id: f9d0108f-508b-4575-a587-6106c01be2c5
+          m_Path: <Keyboard>/ctrl
+          m_Interactions: 
+          m_Processors: 
+          m_Groups: 
+          m_Action: Search
+          m_Flags: 8
+        - m_Name: Binding
+          m_Id: 33c98559-744a-4229-b4c1-1fadfe59bf3e
+          m_Path: <Keyboard>/f
+          m_Interactions: 
+          m_Processors: 
+          m_Groups: 
+          m_Action: Search
+          m_Flags: 8
+        m_Flags: 0
       PreviousTab:
-        Key: 280
-        Control: 0
-        Shift: 0
-        Alt: 0
+        m_Name: PreviousTab
+        m_Type: 1
+        m_ExpectedControlType: 
+        m_Id: 4ae66ceb-cc02-42fe-afaa-ec0de674a144
+        m_Processors: 
+        m_Interactions: 
+        m_SingletonActionBindings:
+        - m_Name: 
+          m_Id: 101feed7-c5d8-4e1d-b84e-9d80b1ea784c
+          m_Path: <Keyboard>/pageUp
+          m_Interactions: 
+          m_Processors: 
+          m_Groups: 
+          m_Action: PreviousTab
+          m_Flags: 0
+        - m_Name: 
+          m_Id: e1084963-d9a8-4454-b5c7-0136f2d76335
+          m_Path: <Gamepad>/leftShoulder
+          m_Interactions: 
+          m_Processors: 
+          m_Groups: 
+          m_Action: PreviousTab
+          m_Flags: 0
+        m_Flags: 0
       NextTab:
-        Key: 281
-        Control: 0
-        Shift: 0
-        Alt: 0
+        m_Name: NextTab
+        m_Type: 1
+        m_ExpectedControlType: 
+        m_Id: fe51d8d7-c8f0-4cee-867d-3f4264ca0de8
+        m_Processors: 
+        m_Interactions: 
+        m_SingletonActionBindings:
+        - m_Name: 
+          m_Id: 871386b9-8f85-40b6-80cf-9e2a691646d6
+          m_Path: <Keyboard>/pageDown
+          m_Interactions: 
+          m_Processors: 
+          m_Groups: 
+          m_Action: NextTab
+          m_Flags: 0
+        - m_Name: 
+          m_Id: 3fd2b364-fe17-4485-b781-8df833b043e2
+          m_Path: <Gamepad>/rightShoulder
+          m_Interactions: 
+          m_Processors: 
+          m_Groups: 
+          m_Action: NextTab
+          m_Flags: 0
+        m_Flags: 0
+      Back:
+        m_Name: Back
+        m_Type: 1
+        m_ExpectedControlType: 
+        m_Id: a98838fa-0133-4d75-a682-9ba8fcc595b7
+        m_Processors: 
+        m_Interactions: 
+        m_SingletonActionBindings:
+        - m_Name: 
+          m_Id: f5a14a18-cc80-4bac-8c68-d0e40aa94874
+          m_Path: <Keyboard>/escape
+          m_Interactions: 
+          m_Processors: 
+          m_Groups: 
+          m_Action: Back
+          m_Flags: 0
+        - m_Name: 
+          m_Id: 5f586195-a2ab-47fe-b862-34ca816f9b7c
+          m_Path: <Gamepad>/buttonEast
+          m_Interactions: 
+          m_Processors: 
+          m_Groups: 
+          m_Action: Back
+          m_Flags: 0
+        - m_Name: 
+          m_Id: 45e4f8db-50cd-4a15-b2bf-afa01db2ab28
+          m_Path: <Mouse>/backButton
+          m_Interactions: 
+          m_Processors: 
+          m_Groups: 
+          m_Action: Back
+          m_Flags: 0
+        m_Flags: 0
+      Navigate:
+        m_Name: Navigate
+        m_Type: 0
+        m_ExpectedControlType: Vector2
+        m_Id: 9fc09a3d-6cac-4686-ac9c-9194fb75b6be
+        m_Processors: 
+        m_Interactions: 
+        m_SingletonActionBindings:
+        - m_Name: 
+          m_Id: 34ec4b0f-0389-4f5a-a570-61de0699b9fd
+          m_Path: <Gamepad>/dpad
+          m_Interactions: 
+          m_Processors: 
+          m_Groups: 
+          m_Action: Navigate
+          m_Flags: 0
+        - m_Name: 
+          m_Id: 56c86421-145d-426c-9718-3c872d321adc
+          m_Path: <Gamepad>/leftStick
+          m_Interactions: 
+          m_Processors: 
+          m_Groups: 
+          m_Action: Navigate
+          m_Flags: 0
+        m_Flags: 0
+      Submit:
+        m_Name: Submit
+        m_Type: 1
+        m_ExpectedControlType: 
+        m_Id: 3cfef100-5d17-486c-9d36-e8e6dd66af2f
+        m_Processors: 
+        m_Interactions: 
+        m_SingletonActionBindings:
+        - m_Name: 
+          m_Id: 82faa668-d387-4148-8bd7-12c4a4e15164
+          m_Path: <Gamepad>/buttonSouth
+          m_Interactions: 
+          m_Processors: 
+          m_Groups: 
+          m_Action: Submit
+          m_Flags: 0
+        m_Flags: 0
+      PreviousSection:
+        m_Name: PreviousSection
+        m_Type: 1
+        m_ExpectedControlType: 
+        m_Id: f298fde8-00e9-422f-908c-be614b2c9499
+        m_Processors: 
+        m_Interactions: 
+        m_SingletonActionBindings:
+        - m_Name: 
+          m_Id: 1e67c86d-1ef6-47ef-b28e-bc1100637e8d
+          m_Path: <Gamepad>/leftTrigger
+          m_Interactions: 
+          m_Processors: 
+          m_Groups: 
+          m_Action: PreviousSection
+          m_Flags: 0
+        m_Flags: 0
+      NextSection:
+        m_Name: NextSection
+        m_Type: 1
+        m_ExpectedControlType: 
+        m_Id: 2621b5c7-433b-4292-88c6-105b95bbd041
+        m_Processors: 
+        m_Interactions: 
+        m_SingletonActionBindings:
+        - m_Name: 
+          m_Id: f0723c95-a1ef-4cb5-938a-0b8dff7d0ccc
+          m_Path: <Gamepad>/rightTrigger
+          m_Interactions: 
+          m_Processors: 
+          m_Groups: 
+          m_Action: NextSection
+          m_Flags: 0
+        m_Flags: 0
+      Scroll:
+        m_Name: Scroll
+        m_Type: 0
+        m_ExpectedControlType: Vector2
+        m_Id: 54e20df2-2d13-4458-929e-0f80aee1ac67
+        m_Processors: 
+        m_Interactions: 
+        m_SingletonActionBindings:
+        - m_Name: 
+          m_Id: 6793bbfd-becf-47b8-86a1-623c47e27910
+          m_Path: <Gamepad>/rightStick
+          m_Interactions: 
+          m_Processors: 
+          m_Groups: 
+          m_Action: Scroll
+          m_Flags: 0
+        m_Flags: 0
+      Pin:
+        m_Name: Pin
+        m_Type: 1
+        m_ExpectedControlType: 
+        m_Id: 45418495-3a0e-41ed-818b-17ccebcab650
+        m_Processors: 
+        m_Interactions: 
+        m_SingletonActionBindings:
+        - m_Name: 
+          m_Id: 4feaf688-df70-4d77-a063-7b54dc448e7c
+          m_Path: <Gamepad>/buttonNorth
+          m_Interactions: 
+          m_Processors: 
+          m_Groups: 
+          m_Action: Pin
+          m_Flags: 0
+        m_Flags: 0
+      NavigationRepeatDelay: 0.4
+      NavigationRepeatInterval: 0.1
+      ScrollSpeed: 1500
   _theme: {fileID: -4733365628477956816, guid: 4b83c8afc3db44c5db666964f5e4d7f5, type: 3}
   _styleSheets: []
   _font: {fileID: 0}

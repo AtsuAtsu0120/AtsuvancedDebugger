@@ -15,7 +15,7 @@ namespace Atsuvanced.Debugger.Tests
             settings?.Invoke(builder.Settings);
             builder.UseStorage(storage ?? new MemoryDebuggerStorage());
             configure?.Invoke(builder);
-            return builder.Build(true, false, false, true);
+            return builder.Build(true, false, false, true, true);
         }
     }
 }

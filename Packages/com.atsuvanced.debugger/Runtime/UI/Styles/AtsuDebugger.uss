@@ -24,6 +24,11 @@
     /* Opaque on purpose: translucent fills blend in linear space in linear-color projects and look much stronger. */
     --atsu-color-selection: rgb(36, 54, 82);
     --atsu-color-selection-hover: rgb(42, 64, 98);
+    /* Pin colors (opaque: the project is linear) */
+    --atsu-color-pin-red: rgb(236, 88, 88);
+    --atsu-color-pin-yellow: rgb(242, 194, 60);
+    --atsu-color-pin-green: rgb(76, 196, 118);
+    --atsu-color-pin-blue: rgb(84, 160, 255);
 
     font-size: 14px;
     color: var(--atsu-color-text);
@@ -473,6 +478,49 @@
     padding: 0 2px 0 10px;
 }
 
+.atsu-pinned__color {
+    width: 10px;
+    height: 10px;
+    margin-right: 6px;
+    border-radius: 5px;
+}
+
+.atsu-pinned--red {
+    border-left-width: 3px;
+    border-left-color: var(--atsu-color-pin-red);
+}
+
+.atsu-pinned--red .atsu-pinned__color {
+    background-color: var(--atsu-color-pin-red);
+}
+
+.atsu-pinned--yellow {
+    border-left-width: 3px;
+    border-left-color: var(--atsu-color-pin-yellow);
+}
+
+.atsu-pinned--yellow .atsu-pinned__color {
+    background-color: var(--atsu-color-pin-yellow);
+}
+
+.atsu-pinned--green {
+    border-left-width: 3px;
+    border-left-color: var(--atsu-color-pin-green);
+}
+
+.atsu-pinned--green .atsu-pinned__color {
+    background-color: var(--atsu-color-pin-green);
+}
+
+.atsu-pinned--blue {
+    border-left-width: 3px;
+    border-left-color: var(--atsu-color-pin-blue);
+}
+
+.atsu-pinned--blue .atsu-pinned__color {
+    background-color: var(--atsu-color-pin-blue);
+}
+
 .atsu-pinned__title {
     flex-grow: 1;
     font-size: 12px;
@@ -847,9 +895,24 @@
     border-color: var(--atsu-color-text-muted);
 }
 
-.atsu-pin--on .atsu-pin__dot {
-    background-color: var(--atsu-color-accent);
-    border-color: var(--atsu-color-accent);
+.atsu-pin--red .atsu-pin__dot {
+    background-color: var(--atsu-color-pin-red);
+    border-color: var(--atsu-color-pin-red);
+}
+
+.atsu-pin--yellow .atsu-pin__dot {
+    background-color: var(--atsu-color-pin-yellow);
+    border-color: var(--atsu-color-pin-yellow);
+}
+
+.atsu-pin--green .atsu-pin__dot {
+    background-color: var(--atsu-color-pin-green);
+    border-color: var(--atsu-color-pin-green);
+}
+
+.atsu-pin--blue .atsu-pin__dot {
+    background-color: var(--atsu-color-pin-blue);
+    border-color: var(--atsu-color-pin-blue);
 }
 
 .atsu-option-group {
@@ -1284,6 +1347,55 @@
 
 .atsu-root .unity-toggle:focus .unity-toggle__checkmark {
     border-color: var(--atsu-color-accent);
+}
+
+/* Row cursor of the option lists (the list holds the focus; the cursor marks the row) */
+.atsu-root .atsu-list-cursor {
+    background-color: var(--atsu-color-selection-hover);
+    border-left-width: 3px;
+    border-left-color: var(--atsu-color-accent);
+}
+
+.atsu-root .atsu-option-flags__toggle--cursor .unity-toggle__checkmark {
+    border-width: 2px;
+    border-color: var(--atsu-color-accent);
+}
+
+/* Rows, headers and list items reachable by navigation (DebugNavigation.MakeFocusStop) */
+.atsu-root .atsu-focus-stop:focus {
+    background-color: var(--atsu-color-selection-hover);
+}
+
+.atsu-root .atsu-sidebar-item.atsu-focus-stop:focus {
+    border-left-color: var(--atsu-color-accent);
+}
+
+.atsu-root .atsu-pin:focus {
+    border-width: 2px;
+    border-color: var(--atsu-color-accent);
+}
+
+.atsu-root .unity-button:focus {
+    border-width: 2px;
+    border-color: var(--atsu-color-accent);
+}
+
+.atsu-root .unity-base-popup-field:focus .unity-base-popup-field__input,
+.atsu-root .unity-enum-field:focus .unity-enum-field__input {
+    border-color: var(--atsu-color-accent);
+}
+
+.atsu-root .unity-base-slider:focus .unity-base-slider__dragger {
+    border-width: 2px;
+    border-color: var(--atsu-color-accent);
+}
+
+.atsu-root .unity-base-slider:focus .unity-base-slider__tracker {
+    border-color: var(--atsu-color-accent);
+}
+
+.atsu-root .unity-foldout__toggle:focus .unity-foldout__text {
+    color: var(--atsu-color-accent);
 }
 
 /* ---- Console status (Save) ------------------------------------------------------------- */

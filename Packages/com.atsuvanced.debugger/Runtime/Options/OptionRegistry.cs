@@ -28,7 +28,7 @@ namespace Atsuvanced.Debugger
 
         private readonly Dictionary<OptionDefinition, ContainerEntry> _owners = new();
 
-        private readonly HashSet<OptionDefinition> _pinned = new();
+        private readonly Dictionary<OptionDefinition, PinColor> _pinned = new();
         private int _unityObjectContainers;
 
         /// <summary>Root of the category tree. Its direct children are the top-level categories.</summary>
@@ -37,7 +37,8 @@ namespace Atsuvanced.Debugger
         /// <summary>All options in registration order. Use <see cref="Root" /> for display order.</summary>
         public IReadOnlyList<OptionDefinition> Options => _options;
 
-        public IReadOnlyCollection<OptionDefinition> PinnedOptions => _pinned;
+        /// <summary>Every pinned option, whatever its color.</summary>
+        public IReadOnlyCollection<OptionDefinition> PinnedOptions => _pinned.Keys;
 
         /// <summary>Incremented on every structural change (option / category added or removed).</summary>
         public int Version { get; private set; }
@@ -50,12 +51,12 @@ namespace Atsuvanced.Debugger
         public event Action<CategoryNode> CategoryRemoved;
 
         /// <summary>
-        ///     Raised when an option is pinned / unpinned. When an option is unregistered it is unpinned too;
-        ///     in that case <see cref="Contains" /> is already false for it.
+        ///     Raised when an option is pinned, unpinned (<see cref="PinColor.None" />) or changes color. When an option is
+        ///     unregistered it is unpinned too; in that case <see cref="Contains" /> is already false for it.
         /// </summary>
-        public event Action<OptionDefinition, bool> PinStateChanged;
+        public event Action<OptionDefinition, PinColor> PinChanged;
 
-        /// <summary>Raised by <see cref="ClearPinned" /> (after the per-option <see cref="PinStateChanged" /> events).</summary>
+        /// <summary>Raised by <see cref="ClearPinned" /> (after the per-option <see cref="PinChanged" /> events).</summary>
         public event Action PinsCleared;
 
         /// <summary>
@@ -341,13 +342,52 @@ namespace Atsuvanced.Debugger
 
         public bool IsPinned(OptionDefinition option)
         {
-            return _pinned.Contains(option);
+            return option != null && _pinned.ContainsKey(option);
         }
 
-        /// <summary>Pins the option. A grouped option pins its whole group.</summary>
-        public void Pin(OptionDefinition option)
+        /// <summary>True if anything is pinned in <paramref name="color" /> (<see cref="PinColor.None" /> = any color). No allocation.</summary>
+        public bool HasPinned(PinColor color = PinColor.None)
         {
-            if (option == null || !_optionNodes.ContainsKey(option))
+            if (color == PinColor.None)
+            {
+                return _pinned.Count > 0;
+            }
+
+            foreach (var pair in _pinned)
+            {
+                if (pair.Value == color)
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
+        /// <summary>The option's pin color, or <see cref="PinColor.None" />.</summary>
+        public PinColor GetPinColor(OptionDefinition option)
+        {
+            return option != null && _pinned.TryGetValue(option, out var c) ? c : PinColor.None;
+        }
+
+        /// <summary>
+        ///     Pins the option with <paramref name="color" /> (another color moves it to that list;
+        ///     <see cref="PinColor.None" /> unpins). A grouped option pins its whole group.
+        /// </summary>
+        public void Pin(OptionDefinition option, PinColor color = PinColor.Red)
+        {
+            if (option == null)
+            {
+                return;
+            }
+
+            if (!PinColors.IsColor(color))
+            {
+                Unpin(option);
+                return;
+            }
+
+            if (!_optionNodes.ContainsKey(option))
             {
                 return;
             }
@@ -355,13 +395,13 @@ namespace Atsuvanced.Debugger
             var group = GetGroup(option);
             if (group == null)
             {
-                PinOne(option);
+                SetOne(option, color);
                 return;
             }
 
             foreach (var m in group.Members)
             {
-                PinOne(m);
+                SetOne(m, color);
             }
         }
 
@@ -376,40 +416,52 @@ namespace Atsuvanced.Debugger
             var group = GetGroup(option);
             if (group == null)
             {
-                UnpinOne(option);
+                SetOne(option, PinColor.None);
                 return;
             }
 
             foreach (var m in group.Members)
             {
-                UnpinOne(m);
+                SetOne(m, PinColor.None);
             }
         }
 
-        private void PinOne(OptionDefinition option)
+        /// <summary>Moves the option to the next color: None → Red → Yellow → Green → Blue → None (the pin button).</summary>
+        public PinColor CyclePin(OptionDefinition option)
         {
-            if (_pinned.Add(option))
-            {
-                PinStateChanged?.Invoke(option, true);
-            }
+            var next = PinColors.Next(GetPinColor(option));
+            Pin(option, next);
+            return next;
         }
 
-        private void UnpinOne(OptionDefinition option)
+        private void SetOne(OptionDefinition option, PinColor color)
         {
-            if (_pinned.Remove(option))
+            var current = GetPinColor(option);
+            if (current == color)
             {
-                PinStateChanged?.Invoke(option, false);
+                return;
             }
+
+            if (color == PinColor.None)
+            {
+                _pinned.Remove(option);
+            }
+            else
+            {
+                _pinned[option] = color;
+            }
+
+            PinChanged?.Invoke(option, color);
         }
 
         /// <summary>Pins every option whose display name, member name or Id matches.</summary>
-        public void PinByName(string name)
+        public void PinByName(string name, PinColor color = PinColor.Red)
         {
             foreach (var o in _options.ToArray())
             {
                 if (MatchesName(o, name))
                 {
-                    Pin(o);
+                    Pin(o, color);
                 }
             }
         }
@@ -426,13 +478,13 @@ namespace Atsuvanced.Debugger
         }
 
         /// <summary>Pins all options in the category, including sub-categories.</summary>
-        public void PinCategory(string category)
+        public void PinCategory(string category, PinColor color = PinColor.Red)
         {
             foreach (var o in _options.ToArray())
             {
                 if (CategoryPath.IsSameOrDescendant(o.Category, category))
                 {
-                    Pin(o);
+                    Pin(o, color);
                 }
             }
         }
@@ -448,16 +500,32 @@ namespace Atsuvanced.Debugger
             }
         }
 
-        public void ClearPinned()
+        /// <summary>Unpins everything (<paramref name="color" /> = only that color's list).</summary>
+        public void ClearPinned(PinColor color = PinColor.None)
         {
-            var copy = new List<OptionDefinition>(_pinned);
-            _pinned.Clear();
-            foreach (var o in copy)
+            var copy = new List<OptionDefinition>();
+            foreach (var pair in _pinned)
             {
-                PinStateChanged?.Invoke(o, false);
+                if (color == PinColor.None || pair.Value == color)
+                {
+                    copy.Add(pair.Key);
+                }
             }
 
-            PinsCleared?.Invoke();
+            foreach (var o in copy)
+            {
+                _pinned.Remove(o);
+            }
+
+            foreach (var o in copy)
+            {
+                PinChanged?.Invoke(o, PinColor.None);
+            }
+
+            if (color == PinColor.None)
+            {
+                PinsCleared?.Invoke();
+            }
         }
 
         // ---- Category order -------------------------------------------------------------
@@ -546,24 +614,28 @@ namespace Atsuvanced.Debugger
 
             OptionAdded?.Invoke(option);
 
-            // Joining an already pinned group keeps the group pinned as a whole.
-            if (group != null && !groupCreated && IsAnyOtherMemberPinned(group, option))
+            // Joining an already pinned group keeps the group pinned as a whole (in the group's color).
+            if (group != null && !groupCreated)
             {
-                PinOne(option);
+                var groupColor = OtherMemberPinColor(group, option);
+                if (groupColor != PinColor.None)
+                {
+                    SetOne(option, groupColor);
+                }
             }
         }
 
-        private bool IsAnyOtherMemberPinned(OptionGroup group, OptionDefinition except)
+        private PinColor OtherMemberPinColor(OptionGroup group, OptionDefinition except)
         {
             foreach (var m in group.Members)
             {
-                if (m != except && _pinned.Contains(m))
+                if (m != except && _pinned.TryGetValue(m, out var c))
                 {
-                    return true;
+                    return c;
                 }
             }
 
-            return false;
+            return PinColor.None;
         }
 
         private bool RemoveInternal(OptionDefinition option)
@@ -574,7 +646,7 @@ namespace Atsuvanced.Debugger
             }
 
             _optionNodes.Remove(option);
-            UnpinOne(option); // after removal so listeners can tell it apart from a user unpin
+            SetOne(option, PinColor.None); // after removal so listeners can tell it apart from a user unpin
             _options.Remove(option);
             node.RemoveOption(option, out var removedGroup);
             if (_owners.TryGetValue(option, out var owner))

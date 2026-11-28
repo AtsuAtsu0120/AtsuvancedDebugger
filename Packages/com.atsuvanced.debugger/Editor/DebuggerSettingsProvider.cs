@@ -41,7 +41,7 @@ namespace Atsuvanced.Debugger.Editor
             {
                 "Atsuvanced", "Debugger", "Trigger", "Entry Code", "PIN", "Console", "Profiler",
                 "Bug Report",
-                "Pinned", "Theme", "Language", "Shortcut"
+                "Pinned", "Theme", "Language", "Shortcut", "Input", "Key Binding", "Gamepad"
             };
         }
 

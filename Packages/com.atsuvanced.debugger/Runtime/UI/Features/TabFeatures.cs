@@ -17,7 +17,7 @@ namespace Atsuvanced.Debugger.UI
             yield return new PinnedOverlayFeature();
             yield return new DockedConsoleFeature();
             yield return new DockedProfilerFeature();
-            yield return new KeyboardShortcutsFeature();
+            yield return new InputShortcutsFeature();
             yield return new PauseTimeFeature();
         }
     }

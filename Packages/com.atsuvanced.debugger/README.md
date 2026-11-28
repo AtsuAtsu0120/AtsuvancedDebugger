@@ -19,7 +19,7 @@
 - 🚫 **リリースから完全に外せる**: シンボル 1 つで全 API が no-op になり、設定アセットもビルドから外れます
 - 🌐 **英語 / 日本語 UI**: システム言語に合わせて自動で切り替わり、文言は個別に差し替えられます
 
-> Unity 6（6000.0）以上 / Mono・IL2CPP 対応。
+> Unity 6（6000.0）以上 / Input System 1.8 以上 / Mono・IL2CPP 対応。
 
 - API リファレンス: [Documentation~/API.md](Documentation~/API.md)
 
@@ -71,7 +71,7 @@ AtsuDebug.Instance.AddOptionContainer(new PlayerOptions());
 
 ![Player / Status](Documentation~/Images/options.png)
 
-パネルは **F1**、または画面左上を 3 回タップで開きます（設定で変更可）。コードからは `AtsuDebug.Instance.ShowDebugPanel("option:Player")` で開けます。
+パネルは **F1**（ゲームパッドは **Select を 1 秒長押し**）、または画面左上を 3 回タップで開きます（設定で変更可）。コードからは `AtsuDebug.Instance.ShowDebugPanel("option:Player")` で開けます。
 
 - 階層は「1 階層目 = タブ、2 階層目 = 左の一覧（セクション）、3 階層目以降 = 折り畳み」です。`OptionsFeature.Layout = OptionsLayout.SingleTab` にすると、1 つの Options タブにまとめられます
 - オプション / カテゴリはいつでも増減できます。UI は差分で追従します
@@ -241,8 +241,8 @@ AtsuDebug.Instance.Options.Search("ばふ", results);   // コードからも同
 
 ```csharp
 var d = AtsuDebug.Instance;
-d.PinOption("Player/Status/HP");                          // オプションを Pin（行の丸ボタンでも可）
-d.PinAllOptions("World/Time");                            // カテゴリごと Pin
+d.PinOption("Player/Status/HP");                          // オプションを Pin（既定は赤。行の丸ボタンでも可）
+d.PinAllOptions("World/Time", PinColor.Green);            // カテゴリごと緑で Pin
 d.GetFeature<DockedConsoleFeature>().IsVisible = true;    // 最新のログを画面下に
 d.GetFeature<DockedProfilerFeature>().IsDocked = true;    // FPS / ms / メモリを画面の隅に
 ```
@@ -250,12 +250,15 @@ d.GetFeature<DockedProfilerFeature>().IsDocked = true;    // FPS / ms / メモ�
 ![常駐表示](Documentation~/Images/overlays.png)
 
 **Pin**
-- グループは Pin でもひとまとまりで表示されます
-- 位置（四隅）・幅・最大の高さ・透明度は設定アセットの **Pinned Options** で変更します
+- Pin は **赤・黄・緑・青の 4 色**（と Pin なし）。色ごとに別のリストになり、それぞれ画面の四隅に出ます（既定: 赤 = 左上、黄 = 右上、緑 = 左下、青 = 右下）
+- 行の丸ボタンを押すたびに「なし → 赤 → 黄 → 緑 → 青 → なし」と色が変わります（ゲームパッドは Y）。丸はその色で塗られます
+- コードからは `PinOption(name, PinColor.Blue)` / `PinAllOptions(category, color)` / `Options.Pin(option, color)`、色の確認は `Options.GetPinColor(option)`、色ごとの解除は `ClearPinnedOptions(PinColor.Red)`
+- グループは Pin でもひとまとまりで、メンバー全員が同じ色になります
+- 色ごとの位置（四隅）と、幅・最大の高さ・透明度は設定アセットの **Pinned Options** で変更します
 - 見出し（**Pinned** と件数）をタップすると最小化 / 復元します（状態は次回の起動でも保持）
 - **Pinned** タブに Pin 中のオプションがツリーの形で並びます。行の丸ボタンで個別に外せます（外した行はパネルを閉じるまで残るので、押し直せば戻せます）。ヘッダーの **Unpin All** は 2 回押すと全解除します（1 回目は確認表示、3 秒で戻る）。全解除は、今は登録されていないオプションの保存済みの Pin も消します
 - 名前での Pin は同名のオプション（例: 敵の HP）すべてに当たります。`"Player/Status/HP"` のように Id（カテゴリ + 名前）で指定してください
-- Pin は Id で覚えるので、後から登録されたオプション（再スポーンした敵など）にも自動で付きます
+- Pin は Id と色で覚えるので、後から登録されたオプション（再スポーンした敵など）にも同じ色で自動で付きます
 
 **Docked Console**（Console タブの **常駐** ボタンでも表示）
 
@@ -455,7 +458,7 @@ public sealed class NetworkFeature : DebuggerFeature
 |---|---|
 | `SystemInfoFeature` / `OptionsFeature` / `ConsoleFeature` / `ProfilerFeature` / `BugReportFeature` | 各タブ（`Order` と `PageFactory` で位置と中身を変更） |
 | `TriggerFeature` / `PinnedOverlayFeature` / `DockedConsoleFeature` / `DockedProfilerFeature` | ゲーム画面上の常駐表示（オーバーレイ） |
-| `KeyboardShortcutsFeature` / `PauseTimeFeature` | ショートカット、開いている間の一時停止 |
+| `InputShortcutsFeature` / `PauseTimeFeature` | ショートカット（`IDebugService.Input` のアクション）、開いている間の一時停止 |
 
 `ATSU_DEBUGGER_DISABLE_AUTO_INIT` を付けた場合は、`AtsuDebug.Init(b => ...)` で自分で初期化します。
 
@@ -473,7 +476,35 @@ public sealed class NetworkFeature : DebuggerFeature
 
 - 組み込み UI は英語 / 日本語（設定の **Language**、Auto はシステム言語）。`DebuggerStrings.Override(DebuggerLanguage.Japanese, "tab.console", "ログ")` で個別に差し替え可能
 - テーマは Dark / Light（設定の **Theme**）。色は `--atsu-color-*` のカスタムプロパティで、Style Sheets に USS を足して上書きできます
-- キーボード / ゲームパッド: パネルを開くとタブにフォーカスが入り、方向キー / スティックで移動、決定 / キャンセル（Escape・B ボタン）で戻る。`PageUp` / `PageDown`（ゲームパッドは L / R）でタブを切り替え
+- キーボード / マウス / ゲームパッド（Input System が必要です）。パネルはコントローラーだけで操作できます:
+
+| 操作 | ゲームパッド | キーボード |
+|------|--------------|------------|
+| 開く / 閉じる | Select を 1 秒長押し | F1 |
+| 移動 | 十字キー / 左スティック（押し続けるとリピート） | 方向キー / Tab |
+| 決定 | A（South） | Enter |
+| 戻る（ページ → パネルを閉じる） | B（East） | Escape（マウスの戻るボタン） |
+| タブ / セクション（左の一覧）の切り替え | LB・RB / LT・RT | PageUp・PageDown |
+| スクロール（System の情報、スタックトレースなど） | 右スティック | — |
+| カーソルの行の Pin の色を変える（なし → 赤 → 黄 → 緑 → 青） | Y（North） | — |
+
+- オプションの一覧は仮想化した 1 つのリストなので、リストにフォーカスが入ると **行カーソル** で動きます。上下で行（グループはメンバーごと）、左右で値の変更（スライダー・数値は 1 ステップ、enum は前後の値、Flags はどのフラグか）、決定でトグル / ボタン / enum を次の値へ。カテゴリの見出しは左右で閉じる / 開く。テキストはオンスクリーンキーボードのある機種（コンソール機・モバイル）で入力できます
+- 割り当ては設定の **Input** で変更できます（`InputAction` なので、Ctrl+F のような組み合わせや長押しも指定できます）。L / R や戻るは、パネルを開いている間だけ反応します
+- 独自の操作を足す、ゲーム側の入力から操作する:
+
+```csharp
+AtsuDebug.Configure(b => b.ConfigureSettings(s =>
+    s.Input.Toggle.AddBinding("<Gamepad>/start", "hold(duration=1)")));
+
+var input = AtsuDebug.Instance.Input;
+input.AddAction("Screenshot", DebugInputScope.Always, "<Keyboard>/f12");
+if (input.WasPerformed("Screenshot")) { /* ... */ }   // in a DebuggerFeature's OnUpdate
+input.Perform(DebugInputActions.Toggle);                // from the game's own input layer
+bool paused = input.IsCapturing;                        // the panel is using the input
+```
+
+- ゲームパッドの移動・決定・戻るはデバッガ自身のアクションで動かすので、ゲームが `UI` アクションマップを無効にしたり割り当てを変えたりしても影響を受けません。キーボードの方向キー / Tab / Enter とマウスは UI Toolkit（project-wide actions の `UI` マップ、無ければ既定）から届きます
+- 独自のページでは、標準のコントロール（Button / Toggle / Slider など）はそのまま移動できます。行や見出しのようにコントロールでない要素は `DebugNavigation.MakeFocusStop(element, onSubmit)` で移動先にできます。独自の `OptionView` は `OnNavigate` / `OnSubmit` / `OnCursorChanged` で行カーソルの左右・決定に応えられます
 
 ### エントリーコード（PIN）
 

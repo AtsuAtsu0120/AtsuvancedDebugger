@@ -12,7 +12,8 @@ namespace Atsuvanced.Debugger.UI
     /// </summary>
     internal sealed class PinnedOptionsView : VisualElement
     {
-        internal const string MinimizedStateKey = "pinned/minimized";
+        /// <summary>State key prefix of the minimized flag ("pinned/minimized/red" ...).</summary>
+        internal const string MinimizedStateKey = "pinned/minimized/";
         private const float PollInterval = 0.3f;
         private readonly Label _count;
         private readonly PinnedOptionsModel _model;
@@ -24,24 +25,34 @@ namespace Atsuvanced.Debugger.UI
         private readonly DebuggerState _state;
         private readonly Label _toggle;
         private readonly Dictionary<object, IOptionEntryView> _views = new();
+        private readonly string _minimizedKey;
         private bool _dirty = true;
         private float _poll;
 
+        /// <summary>The color of the pins in this list.</summary>
+        public PinColor Color { get; }
+
         public PinnedOptionsView(OptionRegistry registry, OptionViewRegistry optionViews, PinnedSettings settings,
-            DebuggerState state = null)
+            PinColor color, DebuggerState state = null)
         {
             _registry = registry;
             _optionViews = optionViews;
             _settings = settings;
             _state = state;
-            _model = new PinnedOptionsModel(registry);
-            name = "atsu-pinned";
+            Color = color;
+            _minimizedKey = MinimizedStateKey + PinColors.Key(color);
+            _model = new PinnedOptionsModel(registry, color);
+            name = "atsu-pinned-" + PinColors.Key(color);
             AddToClassList("atsu-pinned");
+            AddToClassList("atsu-pinned--" + PinColors.Key(color));
             style.maxHeight = Length.Percent(Mathf.Clamp01(settings.MaxHeight) * 100f);
             style.opacity = Mathf.Clamp(settings.Opacity, 0.1f, 1f);
 
             var header = new VisualElement();
             header.AddToClassList("atsu-pinned__header");
+            var swatch = new VisualElement();
+            swatch.AddToClassList("atsu-pinned__color");
+            header.Add(swatch);
             var title = new Label(DebuggerStrings.Get("pinned.title"));
             title.AddToClassList("atsu-pinned__title");
             _count = new Label();
@@ -59,9 +70,9 @@ namespace Atsuvanced.Debugger.UI
             _scroll.AddToClassList("atsu-pinned__scroll");
             Add(_scroll);
 
-            SetMinimized(state?.Get(MinimizedStateKey) == "1");
+            SetMinimized(state?.Get(_minimizedKey) == "1");
 
-            registry.PinStateChanged += OnPinStateChanged;
+            registry.PinChanged += OnPinChanged;
             registry.GroupRemoved += OnGroupRemoved;
         }
 
@@ -98,7 +109,7 @@ namespace Atsuvanced.Debugger.UI
             style.width = minimized ? new StyleLength(StyleKeyword.Auto) : _settings.Width;
             _toggle.text = minimized ? "+" : "−";
             tooltip = minimized ? "Expand pinned options" : "Minimize pinned options";
-            _state?.Set(MinimizedStateKey, minimized ? "1" : null);
+            _state?.Set(_minimizedKey, minimized ? "1" : null);
             _poll = 0f; // refresh values right away when restored
         }
 
@@ -133,7 +144,7 @@ namespace Atsuvanced.Debugger.UI
 
         public void Dispose()
         {
-            _registry.PinStateChanged -= OnPinStateChanged;
+            _registry.PinChanged -= OnPinChanged;
             _registry.GroupRemoved -= OnGroupRemoved;
             foreach (var v in _views.Values)
             {
@@ -144,7 +155,7 @@ namespace Atsuvanced.Debugger.UI
             _scroll.Clear();
         }
 
-        private void OnPinStateChanged(OptionDefinition option, bool pinned)
+        private void OnPinChanged(OptionDefinition option, PinColor color)
         {
             _dirty = true;
         }
@@ -250,6 +261,33 @@ namespace Atsuvanced.Debugger.UI
             }
 
             public void Dispose()
+            {
+            }
+
+            public int CursorCount => 1;
+            public bool CursorIsHorizontal => false;
+
+            public void SetCursor(int index)
+            {
+                Element.EnableInClassList(ListCursor.UssClass, index == 0);
+            }
+
+            public VisualElement GetCursorElement(int index)
+            {
+                return Element;
+            }
+
+            public bool NavigateCursor(int index, int direction)
+            {
+                return false;
+            }
+
+            public bool SubmitCursor(int index)
+            {
+                return false;
+            }
+
+            public void CyclePin()
             {
             }
         }

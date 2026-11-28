@@ -284,7 +284,7 @@ namespace Atsuvanced.Debugger.UI
 
         protected override void OnShow()
         {
-            Debugger.Options.PinStateChanged += OnPinStateChanged;
+            Debugger.Options.PinChanged += OnPinChanged;
             if (!_listedValid)
             {
                 _listed.Clear();
@@ -302,7 +302,7 @@ namespace Atsuvanced.Debugger.UI
 
         protected override void OnHide()
         {
-            Debugger.Options.PinStateChanged -= OnPinStateChanged;
+            Debugger.Options.PinChanged -= OnPinChanged;
             // Closing the panel drops the unpinned rows; switching tabs keeps them.
             if (!Debugger.Panel.IsVisible)
             {
@@ -339,9 +339,9 @@ namespace Atsuvanced.Debugger.UI
             View?.Dispose();
         }
 
-        private void OnPinStateChanged(OptionDefinition option, bool pinned)
+        private void OnPinChanged(OptionDefinition option, PinColor color)
         {
-            if (pinned)
+            if (color != PinColor.None)
             {
                 _listed.Add(option);
             }

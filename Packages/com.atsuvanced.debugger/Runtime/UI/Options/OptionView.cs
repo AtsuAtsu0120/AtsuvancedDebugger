@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using Atsuvanced.Debugger.UI;
+using UnityEngine;
 using UnityEngine.UIElements;
 
 namespace Atsuvanced.Debugger
@@ -152,6 +153,54 @@ namespace Atsuvanced.Debugger
 
         /// <summary>Called when the row is removed.</summary>
         public virtual void Dispose()
+        {
+        }
+
+        // ---- Keyboard / gamepad -------------------------------------------------------------
+        // Option lists are virtualized, so their controls cannot take the focus: the list moves a row cursor and hands
+        // left / right / submit to the view of the row under it.
+
+        /// <summary>
+        ///     Left (-1) / right (+1) while the row has the list cursor (gamepad D-pad, arrow keys). Return true if handled;
+        ///     false lets the focus leave the list (e.g. to the section list on the left). Default: steps a slider, otherwise
+        ///     not handled.
+        /// </summary>
+        /// <param name="element">The element returned by <see cref="CreateElement" />.</param>
+        public virtual bool OnNavigate(OptionContext context, VisualElement element, int direction)
+        {
+            var control = NavigationEvents.FirstControl(element);
+            if (control is not BaseSlider<float> && control is not BaseSlider<int>)
+            {
+                return false;
+            }
+
+            NavigationEvents.Send(control, NavigationMoveEvent.GetPooled(
+                direction < 0 ? NavigationMoveEvent.Direction.Left : NavigationMoveEvent.Direction.Right,
+                EventModifiers.None));
+            return true;
+        }
+
+        /// <summary>
+        ///     Submit while the row has the list cursor (gamepad South, Enter). Return true if handled. Default: submits the
+        ///     first control of the element (a toggle toggles, a button clicks, a dropdown opens).
+        /// </summary>
+        public virtual bool OnSubmit(OptionContext context, VisualElement element)
+        {
+            var control = NavigationEvents.FirstControl(element);
+            if (control == null)
+            {
+                return false;
+            }
+
+            NavigationEvents.Send(control, NavigationSubmitEvent.GetPooled(EventModifiers.None));
+            return true;
+        }
+
+        /// <summary>
+        ///     The list cursor entered (true) or left (false) the row. Use it to highlight a part of the element that
+        ///     <see cref="OnNavigate" /> selects (e.g. one of several toggles). The row itself is highlighted already.
+        /// </summary>
+        public virtual void OnCursorChanged(OptionContext context, VisualElement element, bool hasCursor)
         {
         }
     }

@@ -75,9 +75,10 @@ namespace Atsuvanced.Debugger
             return service.Options.RemoveCategory(categoryPath);
         }
 
-        public static void PinOption(this IDebugService service, string name)
+        /// <summary>Pins the options with that name (display name, member name or Id) in the list of <paramref name="color" />.</summary>
+        public static void PinOption(this IDebugService service, string name, PinColor color = PinColor.Red)
         {
-            service.Options.PinByName(name);
+            service.Options.PinByName(name, color);
         }
 
         public static void UnpinOption(this IDebugService service, string name)
@@ -85,9 +86,10 @@ namespace Atsuvanced.Debugger
             service.Options.UnpinByName(name);
         }
 
-        public static void PinAllOptions(this IDebugService service, string category)
+        /// <summary>Pins every option of the category (and its sub-categories) in the list of <paramref name="color" />.</summary>
+        public static void PinAllOptions(this IDebugService service, string category, PinColor color = PinColor.Red)
         {
-            service.Options.PinCategory(category);
+            service.Options.PinCategory(category, color);
         }
 
         public static void UnpinAllOptions(this IDebugService service, string category)
@@ -95,9 +97,10 @@ namespace Atsuvanced.Debugger
             service.Options.UnpinCategory(category);
         }
 
-        public static void ClearPinnedOptions(this IDebugService service)
+        /// <summary>Unpins everything, or only the list of <paramref name="color" />.</summary>
+        public static void ClearPinnedOptions(this IDebugService service, PinColor color = PinColor.None)
         {
-            service.Options.ClearPinned();
+            service.Options.ClearPinned(color);
         }
 
         // ---- System info / bug report ---------------------------------------------------
