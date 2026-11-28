@@ -109,10 +109,93 @@ namespace Atsuvanced.Debugger.UI
 
     /// <summary>
     ///     Pinned options drawn over the game while the panel is closed. Each pin color (<see cref="PinColor" />) is its own
-    ///     list in its own screen corner. The properties are read when a list is created (set them before installation).
+    ///     list in its own screen corner. The layout properties are read when a list is created (set them before
+    ///     installation). Whether the pins are on screen (<see cref="IsVisible" />, <see cref="IsColorVisible" />) can be
+    ///     changed at any time and is persisted; the Pinned tab has switches for it.
     /// </summary>
     public sealed class PinnedOverlayFeature : DebuggerFeature
     {
+        private const string VisibleKey = "pinned/visible";
+        private const string VisibleColorKey = "pinned/visible/";
+
+        // Indexed by PinColor (0 = None, unused). Filled in the constructor: an array initializer would compile to a
+        // <PrivateImplementationDetails> field, which PublicApiParityTests flags.
+        private readonly bool[] _colorVisible = new bool[5];
+        private bool _visible = true;
+
+        public PinnedOverlayFeature()
+        {
+            for (var i = 0; i < _colorVisible.Length; i++)
+            {
+                _colorVisible[i] = true;
+            }
+        }
+
+        /// <summary>Raised when <see cref="IsVisible" /> or a color's visibility changes.</summary>
+        public event Action VisibilityChanged;
+
+        /// <summary>
+        ///     False hides every pinned list over the game (the pins themselves stay). Persisted; a value set before
+        ///     installation is the default used until something is persisted.
+        /// </summary>
+        public bool IsVisible
+        {
+            get => _visible;
+            set
+            {
+                if (_visible == value)
+                {
+                    return;
+                }
+
+                _visible = value;
+                Persist(VisibleKey, value);
+                VisibilityChanged?.Invoke();
+            }
+        }
+
+        /// <summary>Whether the list of <paramref name="color" /> is shown over the game (ignoring <see cref="IsVisible" />).</summary>
+        public bool IsColorVisible(PinColor color)
+        {
+            return PinColors.IsColor(color) && _colorVisible[(int)color];
+        }
+
+        /// <summary>Shows / hides the list of one color over the game. Persisted.</summary>
+        public void SetColorVisible(PinColor color, bool visible)
+        {
+            if (!PinColors.IsColor(color) || _colorVisible[(int)color] == visible)
+            {
+                return;
+            }
+
+            _colorVisible[(int)color] = visible;
+            Persist(VisibleColorKey + PinColors.Key(color), visible);
+            VisibilityChanged?.Invoke();
+        }
+
+        /// <summary>True when the list of <paramref name="color" /> may be on screen (both switches on).</summary>
+        public bool IsShown(PinColor color)
+        {
+            return _visible && IsColorVisible(color);
+        }
+
+        private void Persist(string key, bool visible)
+        {
+            if (Debugger == null)
+            {
+                return;
+            }
+
+            Debugger.State.Set(key, visible ? "1" : "0");
+            Debugger.State.Save(); // toggled rarely
+        }
+
+        private bool ReadVisible(string key, bool fallback)
+        {
+            var v = Debugger.State.Get(key);
+            return v == null ? fallback : v == "1";
+        }
+
         /// <summary>Screen corner of the red pins.</summary>
         public OverlayCorner RedCorner { get; set; } = OverlayCorner.TopLeft;
 
@@ -148,6 +231,12 @@ namespace Atsuvanced.Debugger.UI
 
         protected override void OnInstall()
         {
+            _visible = ReadVisible(VisibleKey, _visible);
+            foreach (var color in PinColors.All)
+            {
+                _colorVisible[(int)color] = ReadVisible(VisibleColorKey + PinColors.Key(color), _colorVisible[(int)color]);
+            }
+
             foreach (var color in PinColors.All)
             {
                 Debugger.Overlays.Add(new PinnedOptionsOverlay(this, color));
@@ -179,7 +268,7 @@ namespace Atsuvanced.Debugger.UI
 
         internal PinnedOptionsView View { get; private set; }
 
-        public override bool IsActive => View?.HasEntries ?? Debugger.Options.HasPinned(Color);
+        public override bool IsActive => _feature.IsShown(Color) && (View?.HasEntries ?? Debugger.Options.HasPinned(Color));
 
         protected override VisualElement CreateContent()
         {

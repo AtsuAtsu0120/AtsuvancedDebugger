@@ -336,6 +336,63 @@
     background-color: rgba(236, 92, 92, 0.55);
 }
 
+/* ---- Pinned tab: on-screen switches ------------------------------------------------------ */
+
+.atsu-pinned-page {
+    flex-grow: 1;
+}
+
+.atsu-pinned-bar {
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+    flex-shrink: 0;
+    padding: 6px 4px;
+    border-bottom-width: 1px;
+    border-bottom-color: var(--atsu-color-border);
+}
+
+.atsu-root .atsu-chip.atsu-pinned-bar__switch {
+    margin: 2px 3px;
+    opacity: 0.5;
+}
+
+.atsu-root .atsu-chip.atsu-pinned-bar__switch--on {
+    opacity: 1;
+    color: var(--atsu-color-text);
+    border-color: var(--atsu-color-text-muted);
+}
+
+.atsu-root .atsu-chip.atsu-pinned-bar__switch--muted {
+    opacity: 0.35;
+}
+
+.atsu-root .atsu-pinned-bar__label {
+    margin: 0;
+    padding: 0;
+}
+
+.atsu-pinned-bar__dot {
+    width: 12px;
+    height: 12px;
+    margin-right: 6px;
+    border-radius: 6px;
+    border-width: 2px;
+    border-color: var(--atsu-color-text-muted);
+}
+
+.atsu-pinned-bar__dot--red { border-color: var(--atsu-color-pin-red); }
+.atsu-pinned-bar__dot--yellow { border-color: var(--atsu-color-pin-yellow); }
+.atsu-pinned-bar__dot--green { border-color: var(--atsu-color-pin-green); }
+.atsu-pinned-bar__dot--blue { border-color: var(--atsu-color-pin-blue); }
+
+/* A filled dot = shown, a ring = hidden. */
+.atsu-pinned-bar__switch--on .atsu-pinned-bar__dot--all { background-color: var(--atsu-color-text); border-color: var(--atsu-color-text); }
+.atsu-pinned-bar__switch--on .atsu-pinned-bar__dot--red { background-color: var(--atsu-color-pin-red); }
+.atsu-pinned-bar__switch--on .atsu-pinned-bar__dot--yellow { background-color: var(--atsu-color-pin-yellow); }
+.atsu-pinned-bar__switch--on .atsu-pinned-bar__dot--green { background-color: var(--atsu-color-pin-green); }
+.atsu-pinned-bar__switch--on .atsu-pinned-bar__dot--blue { background-color: var(--atsu-color-pin-blue); }
+
 /* ---- Docked console (over the game) -------------------------------------------------- */
 
 .atsu-dock {

@@ -72,6 +72,11 @@ namespace Atsuvanced.Debugger
             ["pinned.empty"] = "Nothing is pinned. Use the round button on the right of an option to pin it.",
             ["pinned.unpinAll"] = "Unpin All",
             ["pinned.unpinConfirm"] = "Unpin {0}? Tap again",
+            ["pinned.showOnScreen"] = "Show on screen",
+            ["pinned.color.red"] = "Red",
+            ["pinned.color.yellow"] = "Yellow",
+            ["pinned.color.green"] = "Green",
+            ["pinned.color.blue"] = "Blue",
 
             // Console
             ["console.filter"] = "Filter",
@@ -177,6 +182,11 @@ namespace Atsuvanced.Debugger
             ["pinned.empty"] = "ピン留めしたオプションはありません。オプションの右の丸いボタンでピン留めできます。",
             ["pinned.unpinAll"] = "すべて解除",
             ["pinned.unpinConfirm"] = "{0} 件を解除？もう一度タップ",
+            ["pinned.showOnScreen"] = "画面に表示",
+            ["pinned.color.red"] = "赤",
+            ["pinned.color.yellow"] = "黄",
+            ["pinned.color.green"] = "緑",
+            ["pinned.color.blue"] = "青",
 
             ["console.filter"] = "フィルタ",
             ["console.regex"] = "正規表現",

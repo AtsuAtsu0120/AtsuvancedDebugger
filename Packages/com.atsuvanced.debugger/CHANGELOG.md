@@ -4,6 +4,11 @@
 
 v0.4（Pin・常駐表示・永続化）、v0.5（Profiler）、v0.6（Bug Reporter・エントリーコード）、v1.0（仕上げ）をまとめたリリース。
 
+### Added — ゲーム画面上の Pin の表示を切り替える
+- Pinned タブの一覧の上に「画面に表示」と赤 / 黄 / 緑 / 青のスイッチを置いた。「画面に表示」をオフにするとゲーム画面上の Pin をすべて隠し、色のスイッチで色ごとに出し分ける。Pin 自体は外さない。各スイッチにはその色の Pin の数を出す
+- `PinnedOverlayFeature.IsVisible` / `IsColorVisible(color)` / `SetColorVisible(color, visible)` / `IsShown(color)` / `VisibilityChanged` を追加した。状態は `DebuggerState`（`pinned/visible`、`pinned/visible/<color>`）に保存し、次回の起動で戻す
+- `PinnedOptionsPage.VisibilityBar`（スイッチの列。`PinnedOverlayFeature` が無いときは null）
+
 ### Changed — トリガーを常に透明にする
 - 画面隅のトリガーをうっすら表示していたのをやめ、普段は透明にした（タップの判定はそのまま）。押した瞬間だけ表示し、離すと 0.35 秒でフェードアウトする。エラー通知（`TriggerFeature.ErrorNotification`）のときは赤く表示する
 - 見せたい場合はテーマ（USS）で `.atsu-trigger` / `.atsu-trigger--pressed` に色を付ける
