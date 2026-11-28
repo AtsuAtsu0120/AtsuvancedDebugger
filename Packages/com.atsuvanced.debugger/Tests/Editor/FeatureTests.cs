@@ -117,6 +117,7 @@ namespace Atsuvanced.Debugger.Tests
         public void SettingsClone_IsDeep()
         {
             var s = new DebuggerSettings();
+            s.Input.EnsureDefaults();
             var c = s.Clone();
             c.General.UiScale = 2f;
             c.Input.Toggle.ApplyBindingOverride(0, "<Keyboard>/f2");

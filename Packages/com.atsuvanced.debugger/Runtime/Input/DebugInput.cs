@@ -228,6 +228,7 @@ namespace Atsuvanced.Debugger
         public DebugInput(DebuggerInputSettings settings, IDebugPanel panel, Func<bool> isTyping)
         {
             settings ??= new DebuggerInputSettings();
+            settings.EnsureDefaults();
             _panel = panel;
             _isTyping = isTyping;
 #if ENABLE_INPUT_SYSTEM

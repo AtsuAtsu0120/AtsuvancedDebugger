@@ -39,6 +39,7 @@ namespace Atsuvanced.Debugger.Editor
             Directory.CreateDirectory(Path.GetDirectoryName(DefaultAssetPath)!);
             var asset = ScriptableObject.CreateInstance<DebuggerSettingsAsset>();
             asset.Theme = AssetDatabase.LoadAssetAtPath<ThemeStyleSheet>(DebuggerSettingsAsset.PackageThemePath);
+            asset.Settings.Input.EnsureDefaults();
             AssetDatabase.CreateAsset(asset, DefaultAssetPath);
             AssetDatabase.SaveAssets();
             SetPreloaded(asset, true);

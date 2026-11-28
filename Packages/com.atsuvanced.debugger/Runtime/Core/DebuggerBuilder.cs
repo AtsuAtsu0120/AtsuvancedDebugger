@@ -37,6 +37,8 @@ namespace Atsuvanced.Debugger
         public DebuggerBuilder(DebuggerSettings settings = null)
         {
             Settings = settings ?? new DebuggerSettings();
+            Settings.Input ??= new DebuggerInputSettings();
+            Settings.Input.EnsureDefaults();
         }
 
         /// <summary>The settings the debugger will be built with.</summary>
