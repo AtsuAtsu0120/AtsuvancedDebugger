@@ -180,8 +180,8 @@ namespace Atsuvanced.Debugger.Tests
             Assert.IsTrue(s2.GetFeature<DockedProfilerFeature>().IsDocked, "Restored from storage.");
             s2.Dispose();
 
-            var s3 = TestDebugger.Create(settings: x => x.Profiler.DockedAtStart = true);
-            Assert.IsTrue(s3.GetFeature<DockedProfilerFeature>().IsDocked, "Initial value comes from the settings.");
+            var s3 = TestDebugger.Create(configure: b => b.Configure<DockedProfilerFeature>(f => f.DockedAtStart = true));
+            Assert.IsTrue(s3.GetFeature<DockedProfilerFeature>().IsDocked, "Initial value comes from the feature.");
             s3.Dispose();
         }
     }

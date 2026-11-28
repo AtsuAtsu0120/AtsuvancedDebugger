@@ -60,7 +60,7 @@ namespace Atsuvanced.Debugger.Tests
             var r = new OptionRegistry();
             r.AddContainer(new Notifying());
             var events = 0;
-            r.PinStateChanged += (_, __) => events++;
+            r.PinChanged += (_, __) => events++;
 
             r.PinCategory("A");
             Assert.AreEqual(1, r.PinnedOptions.Count);
@@ -74,6 +74,47 @@ namespace Atsuvanced.Debugger.Tests
             r.ClearPinned();
             Assert.AreEqual(0, r.PinnedOptions.Count);
             Assert.AreEqual(4, events);
+        }
+
+        [Test]
+        public void PinColors_CycleAndApplyToTheWholeGroup()
+        {
+            var r = new OptionRegistry();
+            var o = OptionDefinition.Create("X", () => 1);
+            r.AddOption(o);
+            var seen = new System.Collections.Generic.List<PinColor>();
+            r.PinChanged += (_, c) => seen.Add(c);
+
+            Assert.AreEqual(PinColor.Red, r.CyclePin(o));
+            Assert.AreEqual(PinColor.Yellow, r.CyclePin(o));
+            Assert.AreEqual(PinColor.Green, r.CyclePin(o));
+            Assert.AreEqual(PinColor.Blue, r.CyclePin(o));
+            Assert.AreEqual(PinColor.None, r.CyclePin(o));
+            Assert.IsFalse(r.IsPinned(o));
+            CollectionAssert.AreEqual(new[] { PinColor.Red, PinColor.Yellow, PinColor.Green, PinColor.Blue, PinColor.None },
+                seen);
+
+            r.Pin(o, PinColor.Green);
+            r.Pin(o, PinColor.Green);
+            Assert.AreEqual(6, seen.Count, "Same color again: no event.");
+            r.Pin(o, PinColor.None);
+            Assert.IsFalse(r.IsPinned(o), "None unpins.");
+        }
+
+        [Test]
+        public void ClearPinned_ByColor()
+        {
+            var r = new OptionRegistry();
+            var a = OptionDefinition.Create("A", () => 1);
+            var b = OptionDefinition.Create("B", () => 1);
+            r.AddOption(a);
+            r.AddOption(b);
+            r.Pin(a, PinColor.Red);
+            r.Pin(b, PinColor.Blue);
+
+            r.ClearPinned(PinColor.Red);
+            Assert.IsFalse(r.IsPinned(a));
+            Assert.AreEqual(PinColor.Blue, r.GetPinColor(b));
         }
 
         [Test]

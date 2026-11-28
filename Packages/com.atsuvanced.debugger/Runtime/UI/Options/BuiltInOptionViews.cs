@@ -122,6 +122,17 @@ namespace Atsuvanced.Debugger.UI
             return _toggle;
         }
 
+        public override bool OnSubmit(OptionContext ctx, VisualElement element)
+        {
+            if (!_toggle.enabledInHierarchy)
+            {
+                return false;
+            }
+
+            _toggle.value = !_toggle.value;
+            return true;
+        }
+
         public override void Refresh(OptionContext ctx)
         {
             var value = ctx.TryGetValue(out bool b) ? b : (bool)ctx.GetValue();
@@ -142,6 +153,11 @@ namespace Atsuvanced.Debugger.UI
             // Inside an OnAction group the value is only pending, so write on every keystroke.
             _field.RegisterValueChangedCallback(e => ctx.SetValue(e.newValue));
             return _field;
+        }
+
+        public override bool OnSubmit(OptionContext ctx, VisualElement element)
+        {
+            return OnScreenKeyboard.Edit(_field, _field.value, text => ctx.SetValue(text));
         }
 
         public override void Refresh(OptionContext ctx)
@@ -174,6 +190,29 @@ namespace Atsuvanced.Debugger.UI
             return _dropdown;
         }
 
+        /// <summary>
+        ///     Submit steps to the next value, like right. (A dropdown menu keeps its highlight in the hover state, which the
+        ///     pointer resets, so it is not reliable with a gamepad.)
+        /// </summary>
+        public override bool OnSubmit(OptionContext ctx, VisualElement element)
+        {
+            return OnNavigate(ctx, element, 1);
+        }
+
+        /// <summary>Left / right cycle the values.</summary>
+        public override bool OnNavigate(OptionContext ctx, VisualElement element, int direction)
+        {
+            var choices = _dropdown.choices;
+            if (choices == null || choices.Count == 0)
+            {
+                return false;
+            }
+
+            var index = Math.Max(0, choices.IndexOf(_dropdown.value));
+            _dropdown.value = choices[((index + direction) % choices.Count + choices.Count) % choices.Count];
+            return true;
+        }
+
         public override void Refresh(OptionContext ctx)
         {
             var bits = BuiltInOptionViews.ReadEnumBits(ctx);
@@ -191,7 +230,48 @@ namespace Atsuvanced.Debugger.UI
 
     internal sealed class FlagsOptionView : OptionView
     {
+        private const string CursorClass = "atsu-option-flags__toggle--cursor";
         private readonly List<(long bit, Toggle toggle)> _toggles = new();
+        private int _cursor;
+
+        /// <summary>Left / right pick a flag, submit toggles it.</summary>
+        public override bool OnNavigate(OptionContext ctx, VisualElement element, int direction)
+        {
+            var next = _cursor + direction;
+            if (next < 0 || next >= _toggles.Count)
+            {
+                return false;
+            }
+
+            _cursor = next;
+            ShowCursor(true);
+            return true;
+        }
+
+        public override bool OnSubmit(OptionContext ctx, VisualElement element)
+        {
+            if (_toggles.Count == 0)
+            {
+                return false;
+            }
+
+            var toggle = _toggles[Math.Min(_cursor, _toggles.Count - 1)].toggle;
+            toggle.value = !toggle.value;
+            return true;
+        }
+
+        public override void OnCursorChanged(OptionContext ctx, VisualElement element, bool hasCursor)
+        {
+            ShowCursor(hasCursor);
+        }
+
+        private void ShowCursor(bool show)
+        {
+            for (var i = 0; i < _toggles.Count; i++)
+            {
+                _toggles[i].toggle.EnableInClassList(CursorClass, show && i == _cursor);
+            }
+        }
 
         public override VisualElement CreateElement(OptionContext ctx)
         {
@@ -292,6 +372,46 @@ namespace Atsuvanced.Debugger.UI
             }
 
             return _root;
+        }
+
+        /// <summary>Left / right step the value (the Increment, 1 for integers, 1/20 of the range for float sliders).</summary>
+        public override bool OnNavigate(OptionContext ctx, VisualElement element, int direction)
+        {
+            var d = ctx.Definition;
+            double step;
+            if (d.Increment.HasValue)
+            {
+                step = d.Increment.Value;
+            }
+            else if (d.Range != null && !OptionValueConverter.IsInteger(ctx.ValueType))
+            {
+                step = (d.Range.Max - d.Range.Min) / 20d;
+            }
+            else
+            {
+                step = 1d;
+            }
+
+            if (step <= 0d || double.IsNaN(step) || double.IsInfinity(step))
+            {
+                return false;
+            }
+
+            Step(ctx, direction * step);
+            return true;
+        }
+
+        /// <summary>Submit types a value with the on-screen keyboard where there is one.</summary>
+        public override bool OnSubmit(OptionContext ctx, VisualElement element)
+        {
+            var text = BuiltInOptionViews.ReadNumber(ctx).ToString(CultureInfo.InvariantCulture);
+            return OnScreenKeyboard.Edit(_root, text, s =>
+            {
+                if (double.TryParse(s, NumberStyles.Float, CultureInfo.InvariantCulture, out var v))
+                {
+                    ctx.SetValue(v);
+                }
+            });
         }
 
         private static Button StepButton(string text, Action action)
@@ -432,6 +552,17 @@ namespace Atsuvanced.Debugger.UI
             return root;
         }
 
+        public override bool OnSubmit(OptionContext ctx, VisualElement element)
+        {
+            return OnScreenKeyboard.Edit(_field, _field.value, text =>
+            {
+                if (OptionValueConverter.TryParseColor(text, out var c))
+                {
+                    ctx.SetValue(c);
+                }
+            });
+        }
+
         public override void Refresh(OptionContext ctx)
         {
             var c = ctx.TryGetValue(out Color typed) ? typed : (Color)ctx.GetValue();
@@ -550,6 +681,17 @@ namespace Atsuvanced.Debugger.UI
             button.AddToClassList("atsu-button");
             button.AddToClassList("atsu-option-button");
             return button;
+        }
+
+        public override bool OnSubmit(OptionContext ctx, VisualElement element)
+        {
+            if (!element.enabledInHierarchy)
+            {
+                return false;
+            }
+
+            ctx.Invoke();
+            return true;
         }
     }
 }

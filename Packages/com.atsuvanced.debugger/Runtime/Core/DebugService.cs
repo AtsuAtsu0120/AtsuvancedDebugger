@@ -41,6 +41,8 @@ namespace Atsuvanced.Debugger
             Overlays = new DebugOverlayRegistry(this);
             BugReports = new BugReportService(Settings.BugReport, PanelState, Tabs);
 
+            InputState = new DebugInput(Settings.Input, PanelState, () => PanelState.View.IsTextInputFocused);
+
             _pins = new PinPersistence(Options, State);
             _values = new ValuePersistence(Options, State);
 
@@ -52,6 +54,7 @@ namespace Atsuvanced.Debugger
 
         internal PageNavigator Navigator { get; }
         internal DebugPanel PanelState { get; }
+        internal DebugInput InputState { get; }
 
         /// <summary>The runner's transform (parent for view objects), or null outside play mode.</summary>
         internal Transform RunnerTransform => _runner ? _runner.transform : null;
@@ -64,6 +67,7 @@ namespace Atsuvanced.Debugger
         public SystemInfoRegistry SystemInfo { get; } = new();
         public DebugProfiler Profiler { get; }
         public IDebugPanel Panel => PanelState;
+        public IDebugInput Input => InputState;
         public DebugTabRegistry Tabs { get; } = new();
         public IPageNavigator Pages => Navigator;
         public DebugOverlayRegistry Overlays { get; }
@@ -98,6 +102,7 @@ namespace Atsuvanced.Debugger
 
             _features.Clear();
             Overlays.Clear();
+            InputState.Dispose();
             _pins.Dispose();
             _values.Dispose();
             StopRunner();
@@ -166,6 +171,7 @@ namespace Atsuvanced.Debugger
                 Options.RemoveDestroyedContainers();
             }
 
+            InputState.BeginFrame();
             for (var i = 0; i < _features.Count; i++)
             {
                 _features[i].InternalUpdate(unscaledDeltaTime);

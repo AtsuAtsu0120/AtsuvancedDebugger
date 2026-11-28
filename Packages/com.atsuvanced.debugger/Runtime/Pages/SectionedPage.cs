@@ -310,6 +310,7 @@ namespace Atsuvanced.Debugger
                 }
 
                 row.AddManipulator(new Clickable(() => Select(id)));
+                DebugNavigation.MakeFocusStop(row, () => Select(id));
                 _sidebar.Add(row);
                 _sidebarRows.Add((section, row, count));
             }

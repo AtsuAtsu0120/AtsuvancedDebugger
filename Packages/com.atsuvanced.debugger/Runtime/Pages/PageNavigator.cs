@@ -29,6 +29,12 @@ namespace Atsuvanced.Debugger
         /// <summary>Selects the next (+1) or previous (-1) tab, wrapping around.</summary>
         void SelectAdjacentTab(int direction);
 
+        /// <summary>
+        ///     Selects the next (+1) or previous (-1) section of the current tab (the left list), wrapping around. Pops to the
+        ///     tab's root page first. No-op when the tab has fewer than two sections.
+        /// </summary>
+        void SelectAdjacentSection(int direction);
+
         /// <summary>Raised when the tab, the stack or the current page changes.</summary>
         event Action Changed;
 
@@ -98,6 +104,38 @@ namespace Atsuvanced.Debugger
 
             var next = ((current < 0 ? 0 : current + direction) % tabs.Count + tabs.Count) % tabs.Count;
             SelectTab(tabs[next].Id);
+        }
+
+        public void SelectAdjacentSection(int direction)
+        {
+            var stack = CurrentStack;
+            if (stack == null || stack.Count == 0 || stack[0] is not SectionedPage root)
+            {
+                return;
+            }
+
+            var sections = root.Tab.Sections;
+            if (sections.Count < 2)
+            {
+                return;
+            }
+
+            var current = -1;
+            for (var i = 0; i < sections.Count; i++)
+            {
+                if (sections[i].Id == root.SelectedSectionId)
+                {
+                    current = i;
+                }
+            }
+
+            var next = ((current < 0 ? 0 : current + direction) % sections.Count + sections.Count) % sections.Count;
+            if (stack.Count > 1)
+            {
+                PopToRoot();
+            }
+
+            root.Select(sections[next].Id);
         }
 
         public int Depth => CurrentStack?.Count ?? 0;

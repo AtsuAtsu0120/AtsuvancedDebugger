@@ -15,7 +15,8 @@ namespace Atsuvanced.Debugger
     ///     <code>
     /// [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterAssembliesLoaded)]
     /// static void ConfigureDebugger() => AtsuDebug.Configure(b => b
-    ///     .ConfigureSettings(s => s.Trigger.Position = TriggerPosition.BottomRight)
+    ///     .ConfigureSettings(s => s.General.UiScale = 1.25f)
+    ///     .Configure&lt;TriggerFeature&gt;(f => f.Position = TriggerPosition.BottomRight)
     ///     .UseStorage(new MyCloudStorage())
     ///     .Remove&lt;ProfilerFeature&gt;()
     ///     .Configure&lt;OptionsFeature&gt;(f => f.Layout = OptionsLayout.SingleTab)
@@ -250,7 +251,9 @@ namespace Atsuvanced.Debugger
         /// <param name="playing">Play mode: state is persisted, the runner and the UI are created.</param>
         /// <param name="captureLogs">Listen to Unity's log (off in tests).</param>
         /// <param name="persistInEditMode">Use the configured storage outside play mode (tests).</param>
-        internal DebugService Build(bool enabled, bool playing, bool captureLogs = true, bool persistInEditMode = false)
+        /// <param name="inputInEditMode">Listen to input outside play mode (tests).</param>
+        internal DebugService Build(bool enabled, bool playing, bool captureLogs = true, bool persistInEditMode = false,
+            bool inputInEditMode = false)
         {
             var persist = enabled && (playing || persistInEditMode);
             var service = new DebugService(Settings, enabled && captureLogs,
@@ -273,6 +276,10 @@ namespace Atsuvanced.Debugger
             }
 
             service.Install(_features);
+            if (playing || inputInEditMode)
+            {
+                service.InputState.Start();
+            }
 
             if (playing)
             {

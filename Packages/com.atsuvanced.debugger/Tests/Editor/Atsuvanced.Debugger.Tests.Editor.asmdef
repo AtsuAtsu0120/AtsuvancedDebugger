@@ -3,6 +3,8 @@
   "rootNamespace": "Atsuvanced.Debugger.Tests",
   "references": [
     "Atsuvanced.Debugger",
+    "Unity.InputSystem",
+    "Unity.InputSystem.TestFramework",
     "UnityEngine.TestRunner",
     "UnityEditor.TestRunner"
   ],

@@ -238,6 +238,74 @@ namespace Atsuvanced.Debugger.Tests
         }
 
         [Test]
+        public void PinColors_ArePersisted_AndOldEntriesAreRed()
+        {
+            var storage = new MemoryDebuggerStorage();
+            var r1 = new OptionRegistry();
+            var a1 = OptionDefinition.Create("A", () => 1);
+            var b1 = OptionDefinition.Create("B", () => 1);
+            r1.AddOption(a1);
+            r1.AddOption(b1);
+            using (new PinPersistence(r1, new DebuggerState(storage)))
+            {
+                r1.Pin(a1, PinColor.Green);
+                r1.Pin(b1, PinColor.Blue);
+            }
+
+            var r2 = new OptionRegistry();
+            using (new PinPersistence(r2, new DebuggerState(storage)))
+            {
+                var a2 = OptionDefinition.Create("A", () => 1);
+                var b2 = OptionDefinition.Create("B", () => 1);
+                r2.AddOption(a2);
+                r2.AddOption(b2);
+                Assert.AreEqual(PinColor.Green, r2.GetPinColor(a2));
+                Assert.AreEqual(PinColor.Blue, r2.GetPinColor(b2));
+            }
+
+            // A line without a color (stored before pins had colors) is a red pin.
+            var legacy = new MemoryDebuggerStorage();
+            var id = a1.Id;
+            var legacyState = new DebuggerState(legacy);
+            legacyState.Set(PinPersistence.StateKey, id);
+            legacyState.Save();
+            var r3 = new OptionRegistry();
+            using (new PinPersistence(r3, new DebuggerState(legacy)))
+            {
+                var a3 = OptionDefinition.Create("A", () => 1);
+                r3.AddOption(a3);
+                Assert.AreEqual(PinColor.Red, r3.GetPinColor(a3));
+            }
+        }
+
+        [Test]
+        public void View_ShowsOnlyItsColor()
+        {
+            var r = new OptionRegistry();
+            var a = OptionDefinition.FromMethod("A", () => { }, "X");
+            var b = OptionDefinition.FromMethod("B", () => { }, "X");
+            r.AddOption(a);
+            r.AddOption(b);
+            var red = new PinnedOptionsView(r, new OptionViewRegistry(r), PinnedLayout.Default, PinColor.Red);
+            var blue = new PinnedOptionsView(r, new OptionViewRegistry(r), PinnedLayout.Default, PinColor.Blue);
+            r.Pin(a, PinColor.Red);
+            r.Pin(b, PinColor.Blue);
+            Assert.IsTrue(red.HasEntries);
+            Assert.AreEqual(1, red.EntryCount);
+            Assert.IsTrue(blue.HasEntries);
+            Assert.AreEqual(1, blue.EntryCount);
+            Assert.IsTrue(red.ClassListContains("atsu-pinned--red"));
+
+            r.Pin(a, PinColor.Blue);
+            blue.Tick(0f, true);
+            red.Tick(0f, true);
+            Assert.IsFalse(red.HasEntries, "Moved to the blue list.");
+            Assert.AreEqual(2, blue.EntryCount);
+            red.Dispose();
+            blue.Dispose();
+        }
+
+        [Test]
         public void View_FollowsPinChanges_AndReusesRows()
         {
             var r = new OptionRegistry();
@@ -245,7 +313,7 @@ namespace Atsuvanced.Debugger.Tests
             var b = OptionDefinition.FromMethod("B", () => { }, "X");
             r.AddOption(a);
             r.AddOption(b);
-            var view = new PinnedOptionsView(r, new OptionViewRegistry(r), new PinnedSettings());
+            var view = new PinnedOptionsView(r, new OptionViewRegistry(r), PinnedLayout.Default, PinColor.Red);
             Assert.IsFalse(view.HasEntries);
 
             r.Pin(a);
@@ -356,7 +424,7 @@ namespace Atsuvanced.Debugger.Tests
             r.AddOption(o);
             r.Pin(o);
 
-            var view = new PinnedOptionsView(r, new OptionViewRegistry(r), new PinnedSettings(),
+            var view = new PinnedOptionsView(r, new OptionViewRegistry(r), PinnedLayout.Default, PinColor.Red,
                 new DebuggerState(storage));
             Assert.IsFalse(view.IsMinimized);
             view.ToggleMinimized();
@@ -365,11 +433,11 @@ namespace Atsuvanced.Debugger.Tests
             Assert.IsTrue(view.ClassListContains("atsu-pinned--minimized"));
             view.Dispose();
 
-            var restored = new PinnedOptionsView(r, new OptionViewRegistry(r), new PinnedSettings(),
+            var restored = new PinnedOptionsView(r, new OptionViewRegistry(r), PinnedLayout.Default, PinColor.Red,
                 new DebuggerState(storage));
             Assert.IsTrue(restored.IsMinimized, "Minimized state survives a restart.");
             restored.ToggleMinimized();
-            Assert.IsNull(storage.GetString(DebuggerState.KeyPrefix + PinnedOptionsView.MinimizedStateKey));
+            Assert.IsNull(storage.GetString(DebuggerState.KeyPrefix + PinnedOptionsView.MinimizedStateKey + "red"));
             restored.Dispose();
         }
     }

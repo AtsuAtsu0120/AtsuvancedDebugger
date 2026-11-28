@@ -12,6 +12,7 @@
     "ui toolkit"
   ],
   "dependencies": {
+    "com.unity.inputsystem": "1.8.0",
     "com.unity.modules.uielements": "1.0.0",
     "com.unity.modules.jsonserialize": "1.0.0",
     "com.unity.modules.imgui": "1.0.0"

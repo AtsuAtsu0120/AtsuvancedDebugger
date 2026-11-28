@@ -12,6 +12,9 @@ namespace Atsuvanced.Debugger
     {
         private static readonly List<Action<DebuggerBuilder>> s_configurators = new();
         private static DebugService s_instance;
+#if UNITY_EDITOR
+        private static bool s_warnedMissingAsset;
+#endif
 
         /// <summary>False when <c>ATSU_DEBUGGER_DISABLED</c> is defined.</summary>
         public static bool IsEnabled
@@ -107,7 +110,23 @@ namespace Atsuvanced.Debugger
 
         private static DebuggerBuilder CreateBuilder()
         {
-            var builder = DebuggerBuilder.CreateDefault(DebuggerSettingsAsset.Instance);
+            var asset = DebuggerSettingsAsset.Instance;
+            var builder = DebuggerBuilder.CreateDefault(asset);
+#if UNITY_EDITOR
+            if (!asset)
+            {
+                // Play mode works without the asset; builds do not (SettingsBuildProcessor stops them).
+                builder.UseTheme(
+                    UnityEditor.AssetDatabase.LoadAssetAtPath<UnityEngine.UIElements.ThemeStyleSheet>(
+                        DebuggerSettingsAsset.PackageThemePath));
+                if (Application.isPlaying && !s_warnedMissingAsset)
+                {
+                    s_warnedMissingAsset = true;
+                    Debug.LogWarning("[AtsuvancedDebugger] No settings asset: using the default settings. " +
+                                     "Create one in Project Settings > Atsuvanced Debugger (required for builds).");
+                }
+            }
+#endif
             foreach (var configure in s_configurators)
             {
                 try
@@ -129,6 +148,9 @@ namespace Atsuvanced.Debugger
         {
             Shutdown();
             s_configurators.Clear();
+#if UNITY_EDITOR
+            s_warnedMissingAsset = false;
+#endif
         }
 
 #if !ATSU_DEBUGGER_DISABLED && !ATSU_DEBUGGER_DISABLE_AUTO_INIT

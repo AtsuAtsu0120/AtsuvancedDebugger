@@ -3,6 +3,7 @@ using System.Linq;
 using System.Text.RegularExpressions;
 using Atsuvanced.Debugger.UI;
 using NUnit.Framework;
+using UnityEngine.InputSystem;
 using UnityEngine;
 using UnityEngine.TestTools;
 using UnityEngine.UIElements;
@@ -29,7 +30,9 @@ namespace Atsuvanced.Debugger.Tests
             CollectionAssert.AreEquivalent(
                 new[]
                 {
-                    DebugOverlayIds.Trigger, DebugOverlayIds.Pinned, DebugOverlayIds.DockedConsole,
+                    DebugOverlayIds.Trigger, DebugOverlayIds.Pinned(PinColor.Red),
+                    DebugOverlayIds.Pinned(PinColor.Yellow), DebugOverlayIds.Pinned(PinColor.Green),
+                    DebugOverlayIds.Pinned(PinColor.Blue), DebugOverlayIds.DockedConsole,
                     DebugOverlayIds.DockedProfiler
                 },
                 s.Overlays.Overlays.Select(o => o.Id));
@@ -45,7 +48,7 @@ namespace Atsuvanced.Debugger.Tests
                 .Remove<ProfilerFeature>()
                 .Remove<DockedProfilerFeature>()
                 .Configure<ConsoleFeature>(f => f.Order = 10)
-                .ConfigureSettings(x => x.Trigger.Enabled = false)
+                .Configure<TriggerFeature>(f => f.IsEnabled = false)
                 .Add(custom));
 
             Assert.IsNull(s.Tabs.Find(DebugTabIds.Profiler));
@@ -115,10 +118,11 @@ namespace Atsuvanced.Debugger.Tests
         {
             var s = new DebuggerSettings();
             var c = s.Clone();
-            c.Pinned.Width = 500;
-            c.Keyboard.Toggle = new KeyboardShortcut { Key = KeyCode.F2 };
-            Assert.AreEqual(320f, s.Pinned.Width);
-            Assert.AreEqual(KeyCode.F1, s.Keyboard.Toggle.Key);
+            c.General.UiScale = 2f;
+            c.Input.Toggle.ApplyBindingOverride(0, "<Keyboard>/f2");
+            Assert.AreEqual(1f, s.General.UiScale);
+            Assert.AreNotSame(s.Input.Toggle, c.Input.Toggle);
+            Assert.AreEqual("<Keyboard>/f1", s.Input.Toggle.bindings[0].effectivePath);
         }
 
         private sealed class CountingFeature : DebuggerFeature
@@ -282,13 +286,40 @@ namespace Atsuvanced.Debugger.Tests
         }
 
         [Test]
+        public void PinColors_EachHaveTheirOwnCorner()
+        {
+            var s = TestDebugger.Create();
+            s.AddOption(OptionDefinition.FromMethod("A", () => { }, "X"));
+            s.AddOption(OptionDefinition.FromMethod("B", () => { }, "X"));
+            s.PinOption("A", PinColor.Yellow);
+            s.PinOption("B", PinColor.Blue);
+            s.Tick(0f);
+
+            Assert.AreEqual(OverlayAnchor.TopLeft, s.Overlays.Find(DebugOverlayIds.Pinned(PinColor.Red)).Anchor);
+            Assert.AreEqual(OverlayAnchor.TopRight, s.Overlays.Find(DebugOverlayIds.Pinned(PinColor.Yellow)).Anchor);
+            Assert.AreEqual(OverlayAnchor.BottomLeft, s.Overlays.Find(DebugOverlayIds.Pinned(PinColor.Green)).Anchor);
+            Assert.AreEqual(OverlayAnchor.BottomRight, s.Overlays.Find(DebugOverlayIds.Pinned(PinColor.Blue)).Anchor);
+            Assert.IsFalse(s.Overlays.Find(DebugOverlayIds.Pinned(PinColor.Red)).IsShown);
+            Assert.IsTrue(s.Overlays.Find(DebugOverlayIds.Pinned(PinColor.Yellow)).IsShown);
+            Assert.IsFalse(s.Overlays.Find(DebugOverlayIds.Pinned(PinColor.Green)).IsShown);
+            Assert.IsTrue(s.Overlays.Find(DebugOverlayIds.Pinned(PinColor.Blue)).IsShown);
+
+            s.ClearPinnedOptions(PinColor.Yellow);
+            s.Tick(0f);
+            Assert.IsFalse(s.Overlays.Find(DebugOverlayIds.Pinned(PinColor.Yellow)).IsShown);
+            Assert.IsTrue(s.Overlays.Find(DebugOverlayIds.Pinned(PinColor.Blue)).IsShown);
+            s.Dispose();
+        }
+
+        [Test]
         public void BuiltInOverlays_FollowTheirFeatures()
         {
-            var s = TestDebugger.Create(settings: x => x.Pinned.Corner = OverlayCorner.TopRight);
+            var red = DebugOverlayIds.Pinned(PinColor.Red);
+            var s = TestDebugger.Create(configure: b => b.Configure<PinnedOverlayFeature>(f => f.RedCorner = OverlayCorner.TopRight));
             s.Tick(0f);
             Assert.IsTrue(s.Overlays.Find(DebugOverlayIds.Trigger).IsShown, "Trigger on by default.");
-            Assert.IsFalse(s.Overlays.Find(DebugOverlayIds.Pinned).IsShown, "Nothing pinned.");
-            Assert.AreEqual(OverlayAnchor.TopRight, s.Overlays.Find(DebugOverlayIds.Pinned).Anchor);
+            Assert.IsFalse(s.Overlays.Find(red).IsShown, "Nothing pinned.");
+            Assert.AreEqual(OverlayAnchor.TopRight, s.Overlays.Find(red).Anchor);
 
             s.AddOption(OptionDefinition.FromMethod("A", () => { }, "X"));
             s.PinOption("A");
@@ -297,7 +328,8 @@ namespace Atsuvanced.Debugger.Tests
             dock.Alignment = ConsoleAlignment.Top;
             s.GetFeature<TriggerFeature>().IsEnabled = false;
             s.Tick(0f);
-            Assert.IsTrue(s.Overlays.Find(DebugOverlayIds.Pinned).IsShown);
+            Assert.IsTrue(s.Overlays.Find(red).IsShown);
+            Assert.IsFalse(s.Overlays.Find(DebugOverlayIds.Pinned(PinColor.Blue)).IsShown, "Only the red list has pins.");
             Assert.IsTrue(s.Overlays.Find(DebugOverlayIds.DockedConsole).IsShown);
             Assert.AreEqual(OverlayAnchor.TopEdge, s.Overlays.Find(DebugOverlayIds.DockedConsole).Anchor);
             Assert.IsFalse(s.Overlays.Find(DebugOverlayIds.Trigger).IsShown);
@@ -369,10 +401,10 @@ namespace Atsuvanced.Debugger.Tests
         }
 
         [Test]
-        public void PausesOnlyWhenTheSettingIsOn_AndRestores()
+        public void PausesOnlyWhenEnabled_AndRestores()
         {
             Time.timeScale = 0.5f;
-            var s = TestDebugger.Create(settings: x => x.General.PauseTimeWhenOpen = true);
+            var s = TestDebugger.Create(configure: b => b.Configure<PauseTimeFeature>(f => f.IsEnabled = true));
             s.ShowDebugPanel();
             Assert.AreEqual(0f, Time.timeScale);
             s.HideDebugPanel();

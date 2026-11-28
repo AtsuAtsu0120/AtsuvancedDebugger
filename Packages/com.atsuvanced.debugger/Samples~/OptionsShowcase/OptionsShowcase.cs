@@ -40,7 +40,7 @@ namespace AtsuvancedDebuggerSamples.Showcase
 
             // Pin a few options (shown on the game screen while the panel is closed).
             debugger.PinOption("HP");
-            debugger.PinAllOptions("World/Time");
+            debugger.PinAllOptions("World/Time", PinColor.Green); // each color has its own corner
 
             var ticker = new GameObject("[Showcase Ticker]").AddComponent<ShowcaseTicker>();
             ticker.Player = player;

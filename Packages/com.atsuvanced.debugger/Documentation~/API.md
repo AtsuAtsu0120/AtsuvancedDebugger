@@ -25,7 +25,8 @@
 ```csharp
 [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterAssembliesLoaded)]
 static void ConfigureDebugger() => AtsuDebug.Configure(b => b
-    .ConfigureSettings(s => s.Trigger.Position = TriggerPosition.BottomRight)
+    .ConfigureSettings(s => s.General.UiScale = 1.25f)
+    .Configure<TriggerFeature>(f => f.Position = TriggerPosition.BottomRight)
     .UseStorage(new MyCloudStorage())
     .Remove<ProfilerFeature>()
     .Configure<OptionsFeature>(f => f.Layout = OptionsLayout.SingleTab)
@@ -33,6 +34,8 @@ static void ConfigureDebugger() => AtsuDebug.Configure(b => b
 ```
 
 ### DebuggerFeature（Renderer Feature に相当）
+
+Feature の設定は Feature 自身のプロパティで、コードだけで行います（設定アセットには持たせません）。`Configure<T>(f => ...)` で変えます。表示位置・サイズなどはインストール時に読み、`IsEnabled` / `IsVisible` などの状態は実行中にも変えられます。
 
 `OnInstall()`（タブ・セクション・オーバーレイ・イベントを登録）/ `OnUninstall()` / `OnUpdate(dt)`（Play mode で毎フレーム）。`Debugger`（`IDebugService`）から公開 API だけを使う。
 
@@ -43,12 +46,12 @@ static void ConfigureDebugger() => AtsuDebug.Configure(b => b
 | `SystemInfoFeature` | System タブ（カテゴリごとのセクション）と既定の情報 | `Order`, `IncludeDefaultInfo`, `PageFactory` |
 | `OptionsFeature` | オプションのタブ、Search / Pinned タブ | `Layout`（`CategoryTabs` / `SingleTab`）, `Order`, `SectionPageFactory`, `SearchTab`, `PinnedTab`, `SearchPageFactory`, `PinnedPageFactory` |
 | `ConsoleFeature` / `ProfilerFeature` / `BugReportFeature` | 各タブ（`SinglePageTabFeature`） | `Order`, `PageFactory` |
-| `TriggerFeature` | 画面の隅のトリガー | `IsEnabled` |
-| `PinnedOverlayFeature` | Pin したオプションの常駐表示 | |
-| `DockedConsoleFeature` | 画面の上下のコンソール（`IDockedConsole`） | `IsVisible`, `IsExpanded`, `Alignment`, `Changed` |
-| `DockedProfilerFeature` | FPS / ms / メモリの常駐表示 | `IsDocked`, `Changed` |
-| `KeyboardShortcutsFeature` | F1 / Ctrl+F / PageUp・PageDown / ゲームパッド L・R | `FocusSearch()` |
-| `PauseTimeFeature` | `General.PauseTimeWhenOpen` のとき開いている間 `Time.timeScale = 0` | |
+| `TriggerFeature` | 画面の隅のトリガー | `IsEnabled`（既定 true）, `Position`, `Behaviour`, `Size`, `ErrorNotification` |
+| `PinnedOverlayFeature` | Pin したオプションの常駐表示（色ごとに 1 つ、id は `DebugOverlayIds.Pinned(color)`） | `RedCorner`（左上）, `YellowCorner`（右上）, `GreenCorner`（左下）, `BlueCorner`（右下）, `GetCorner(color)`, `Width`, `MaxHeight`, `Opacity` |
+| `DockedConsoleFeature` | 画面の上下のコンソール（`IDockedConsole`） | `IsVisible`, `IsExpanded`, `Alignment`, `Changed`、初期値 `VisibleAtStart`, `ExpandedAtStart`, `AlignmentAtStart`、`Lines`, `Opacity` |
+| `DockedProfilerFeature` | FPS / ms / メモリの常駐表示 | `IsDocked`, `Changed`、`DockedAtStart`, `Corner`, `Opacity` |
+| `InputShortcutsFeature` | Toggle / Search / PreviousTab / NextTab アクション（既定 F1・Select 長押し / Ctrl+F / PageUp・PageDown・L・R） | `FocusSearch()` |
+| `PauseTimeFeature` | `IsEnabled` のとき開いている間 `Time.timeScale = 0` | `IsEnabled`（既定 false） |
 
 ## IDebugService
 
@@ -56,14 +59,35 @@ static void ConfigureDebugger() => AtsuDebug.Configure(b => b
 |------|----------|
 | データ | `Settings`（構築時のコピー）, `State`（`DebuggerState`: `Get` / `Set` / `Save` / `Clear` / `Keys`。キーは組み込みと共有なので接頭辞を付ける）, `Options`（`OptionRegistry`）, `OptionViews`（`OptionViewRegistry`）, `Console`（`ConsoleLogBuffer`）, `SystemInfo`（`SystemInfoRegistry`）, `Profiler`（`DebugProfiler`） |
 | パネル | `Panel`（`IDebugPanel`）, `Tabs`（`DebugTabRegistry`）, `Pages`（`IPageNavigator`）, `Overlays`（`DebugOverlayRegistry`） |
+| 入力 | `Input`（`IDebugInput`） |
 | バグ報告 | `BugReports`（`BugReportService`） |
 | Feature | `Features`, `GetFeature<T>()`（無ければ null） |
 
-拡張メソッド（`DebugServiceExtensions`）: `ShowDebugPanel(tabId, requireEntryCode)`, `HideDebugPanel()`, `DestroyDebugPanel()`, `IsDebugPanelVisible()`, `PushPage(page)`, `AddOptionContainer(container, prefix)`, `RemoveOptionContainer`, `AddOption`, `RemoveOption`, `RemoveOptionCategory`, `PinOption`, `UnpinOption`, `PinAllOptions`, `UnpinAllOptions`, `ClearPinnedOptions`, `AddSystemInfo(entry, category)`, `ShowBugReportSheet(onComplete, takeScreenshot, description)`。
+拡張メソッド（`DebugServiceExtensions`）: `ShowDebugPanel(tabId, requireEntryCode)`, `HideDebugPanel()`, `DestroyDebugPanel()`, `IsDebugPanelVisible()`, `PushPage(page)`, `AddOptionContainer(container, prefix)`, `RemoveOptionContainer`, `AddOption`, `RemoveOption`, `RemoveOptionCategory`, `PinOption(name, color)`, `UnpinOption`, `PinAllOptions(category, color)`, `UnpinAllOptions`, `ClearPinnedOptions(color)`, `AddSystemInfo(entry, category)`, `ShowBugReportSheet(onComplete, takeScreenshot, description)`。
 
 ### IDebugPanel
 
 `IsVisible`, `VisibilityChanged`, `Show(tabId = null, requireEntryCode = true)`, `Hide()`, `Destroy()`, `IsScreenPointOver(Vector2)`, `CaptureScreenshot(Action<byte[]>)`、PIN: `IsEntryCodeEnabled`, `IsEntryCodeShown`, `SetEntryCode(string 4 桁)`, `DisableEntryCode()`。
+
+### IDebugInput（`IDebugService.Input`）
+
+Input System の `InputAction` によるデバッガの操作。組み込みのアクション id は `DebugInputActions`（`Toggle` / `Search` / `PreviousTab` / `NextTab` / `Back` / `Navigate` / `Submit` / `PreviousSection` / `NextSection` / `Scroll` / `Pin`）。`Toggle` / `Search` 以外はパネルか PIN パッドの表示中だけ有効。
+
+パネル自体（`PanelNavigation`）がこれらで動く: Navigate（Vector2、リピート付き）で `NavigationMoveEvent`、Submit で `NavigationSubmitEvent` を送り、新しいフォーカスをスクロールで見える位置に出す。Back は開いたメニュー / PIN パッドを閉じ、それ以外はページを戻る / パネルを閉じる。UI Toolkit が `UI` マップから作る同じゲームパッド入力のイベントは捨てる（二重に動かないため）。
+
+`IsEnabled`（`DebuggerInputSettings.Enabled` かつ Input System が有効）, `IsCapturing`（パネルか PIN パッドの表示中）, `ActionIds`, `Find(id)`, `ReadValue<T>(id)`（値のアクション。範囲外なら default）, `AddAction(id, scope, params bindings)`, `AddAction(id, InputAction, scope)`（以後デバッガが所有）, `RemoveAction(id)`, `WasPerformed(id)`（デバッガの 1 フレームだけ true）, `Perform(id)`（コードから発火。次のフレームで見える）。`DebugInputScope`: `Always` / `PanelOpen`。
+
+- パネルのテキスト欄にフォーカスがあるときは、修飾キー（Ctrl / Alt / Cmd）なしの文字・編集キーでは発火しない
+- `DebugInputActions.CreateDefault(id)` で既定のバインドのアクションを、`DebugInputActions.Button(name, paths)` でボタンのアクションを作れる
+
+```csharp
+protected override void OnInstall() =>
+    Debugger.Input.AddAction("ReloadScene", DebugInputScope.PanelOpen, "<Keyboard>/f5", "<Gamepad>/buttonNorth");
+protected override void OnUpdate(float dt)
+{
+    if (Debugger.Input.WasPerformed("ReloadScene")) Reload();
+}
+```
 
 ### BugReportService
 
@@ -98,8 +122,8 @@ static void ConfigureDebugger() => AtsuDebug.Configure(b => b
 - ツリー: `Root`（`CategoryNode`: `Children` / `Entries` / `Options` / `SortPriority` / `TotalOptionCount`）, `FindCategory(path)`, `GetCategory(option)`, `GetGroup(option)`
 - 並び順: `SetCategorySortPriority(path, priority)`, `GetCategorySortPriority(path)`
 - 検索: `Search(query, results)`（空白区切り AND、かな / カナ・全角 / 半角を区別しない）
-- Pin: `Pin` / `Unpin` / `IsPinned` / `PinCategory` / `UnpinCategory` / `ClearPinned` / `PinnedOptions`
-- イベント: `OptionAdded`, `OptionRemoved`, `CategoryAdded`, `CategoryRemoved`, `CategoriesReordered`, `GroupAdded`, `GroupRemoved`, `PinStateChanged`, `PinsCleared`
+- Pin（色付き。`PinColor`: `None` / `Red` / `Yellow` / `Green` / `Blue`、色ごとに画面の別の隅のリスト）: `Pin(option, color = Red)`（`None` で解除、別の色なら移動）/ `Unpin` / `CyclePin(option)`（なし → 赤 → 黄 → 緑 → 青 → なし。丸ボタンと同じ）/ `GetPinColor` / `IsPinned` / `HasPinned(color)` / `PinByName(name, color)` / `PinCategory(category, color)` / `UnpinCategory` / `ClearPinned(color = None)`（None ですべて）/ `PinnedOptions`（全色）。`PinColors.All` / `Next` / `Key`
+- イベント: `OptionAdded`, `OptionRemoved`, `CategoryAdded`, `CategoryRemoved`, `CategoriesReordered`, `GroupAdded`, `GroupRemoved`, `PinChanged(option, color)`（解除は `None`）, `PinsCleared`
 
 ### OptionDefinition
 
@@ -123,6 +147,10 @@ static void ConfigureDebugger() => AtsuDebug.Configure(b => b
 | ページ / タブ / セクション | `DebugPage`, `DebugTabDefinition`, `DebugSection` |
 
 `OptionView`: `CreateElement(OptionContext)`（行ごとに 1 回）, `Refresh(OptionContext)`（変更通知・表示中のポーリング・保留値の変化で呼ばれる）, `Dispose()`, `ShowLabel`。
+キーボード / ゲームパッド（オプションの一覧は行カーソルで動き、行のコントロールにはフォーカスが入らない）:
+- `OnNavigate(context, element, direction)`: 行カーソルでの左（-1）/ 右（+1）。true で処理済み、false ならフォーカスがリストの外へ出る。既定はスライダーなら 1 ステップ
+- `OnSubmit(context, element)`: 決定。既定は element の最初のコントロールに `NavigationSubmitEvent` を送る
+- `OnCursorChanged(context, element, hasCursor)`: 行カーソルが来た / 離れた（Flags のように行の一部を選ぶときの表示用）
 解決の順番: メソッド → ボタン、型の登録 → そのビュー、それ以外 → 組み込み。
 
 `OptionContext`: `Definition`, `Group`, `Container`, `Placement`（`Panel` / `Pinned`）, `GetValue()`, `GetValue<T>()`, `TryGetValue<T>(out T)`, `TryGetEnumValue(out long)`, `SetValue(object)`, `Invoke()`, `IsPending`。
@@ -136,11 +164,12 @@ static void ConfigureDebugger() => AtsuDebug.Configure(b => b
 - `DebugTabDefinition(id, title, order)` + `Sections.Add(new DebugSection(id, title, () => page, order, badge))`、または `DebugTabDefinition(id, title, () => page, order)`
 - 組み込みタブの id は `DebugTabIds`（`system` / `search` / `pinned` / `console` / `profiler` / `bug-reporter`、オプションのタブは `option:<名前>`、`SingleTab` のときは `options`）。Order: System 0、Search 50、Pinned 60、オプション 100、Console 200、Profiler 300、Bug Report 400、ユーザー既定 1000（各 Feature の `Order` で変更可）
 - `DebugTabRegistry` / `DebugSectionCollection`: `Add`（同じ id は置き換え）, `Remove`, `Find`, `Reorder(ids)`
-- `IPageNavigator`: `CurrentTabId`, `CurrentPage`, `ActivePage`（タブのルートなら選択中のセクションのページ）, `Tabs`, `SelectTab`, `SelectAdjacentTab(±1)`, `Push`, `Pop`, `PopToRoot`, `Close`, `Changed`
+- `IPageNavigator`: `CurrentTabId`, `CurrentPage`, `ActivePage`（タブのルートなら選択中のセクションのページ）, `Tabs`, `SelectTab`, `SelectAdjacentTab(±1)`, `SelectAdjacentSection(±1)`（左の一覧のセクション。ルートページに戻ってから切り替える）, `Push`, `Pop`, `PopToRoot`, `Close`, `Changed`
 - `DebugPage`: `CreateContent` / `CreateToolbar` / `OnShow` / `OnUpdate`（`UpdateInterval`）/ `OnHide` / `OnDispose` / `OnBackRequested` / `Chrome`。`DebugPage.FromElement` / `FromUxml`
 - 組み込みページ（継承可）: `SystemInfoPage`, `ConsolePage`, `OptionSectionPage`, `OptionSearchPage`, `PinnedOptionsPage`, `ProfilerPage`, `BugReportPage`。いずれも公開 API だけで作られている（`PublicApiParityTests` で検査）
 - `OptionListView`（`Atsuvanced.Debugger.UI`）: 仮想化したオプション一覧。`new OptionListView(Debugger, categoryPath, directOptionsOnly, emptyText)`、`Attach` / `Detach` / `Tick(dt)` / `SetFilter(filter)` / `Dispose`、`OpenCategoryPath` / `OpenCategoryChanged`
-- `DebugPage.CreateErrorElement(message, exception)`: 失敗した部分の代わりに出すエラー表示。`UssClasses.Hidden`: 非表示のクラス（`atsu-hidden`）
+- `DebugPage.CreateErrorElement(message, exception)`: 失敗した部分の代わりに出すエラー表示。`UssClasses.Hidden`: 非表示のクラス（`atsu-hidden`）、`UssClasses.FocusStop`: ナビゲーションで止まる要素（`atsu-focus-stop`）
+- `DebugNavigation`: `MakeFocusStop(element, onSubmit)`（コントロールでない要素をフォーカスできるようにし、決定で onSubmit）, `FocusFirst(container)`（画面内で最初にフォーカスできる要素へ）, `IsNavigable(element)`, `IsDisplayed(element)`, `IsInViewport(element)`
 
 ## Console
 
@@ -168,19 +197,16 @@ static void ConfigureDebugger() => AtsuDebug.Configure(b => b
 
 ## 設定（`DebuggerSettings`）
 
-使う Feature ごとにグループ分けしています。値は初期化時（Feature のインストール時）に読むため、実行中に変えても反映されません。実行中に変える状態は各 API で変更します（`TriggerFeature.IsEnabled`、`DockedConsoleFeature.IsVisible`、`Panel.SetEntryCode` など）。
+コア（パネル・PIN・ログのバッファ・Profiler の記録・バグ報告・入力）の設定です。Feature の設定はここには無く、Feature のプロパティで行います（上の表）。値は初期化時に読むため、実行中に変えても反映されません。実行中に変える状態は各 API で変更します（`Panel.SetEntryCode` など）。
 
 | グループ | 項目 |
 |------|------|
-| `General` | `DefaultTab`（タブ id）, `SortingOrder`, `PauseTimeWhenOpen`, `Language`, `Theme`, `UiScale`, `PersistState` |
-| `Trigger` | `Enabled`, `Position`, `Behaviour`, `Size`, `ErrorNotification` |
+| `General` | `DefaultTab`（タブ id）, `SortingOrder`, `Language`, `Theme`, `UiScale`, `PersistState` |
 | `EntryCode` | `Required`, `Code`, `EveryTime` |
 | `Console` | `MaximumEntries` |
-| `DockedConsole` | `VisibleAtStart`, `Alignment`, `Expanded`, `Lines`, `Opacity` |
-| `Pinned` | `Corner`, `Width`, `MaxHeight`, `Opacity` |
-| `Profiler` | `HistoryFrames`, `DockedAtStart`, `DockedCorner`, `DockedOpacity` |
+| `Profiler` | `HistoryFrames` |
 | `BugReport` | `MaxLogEntries`, `Folder` |
-| `Keyboard` | `Enabled`, `Toggle`（F1）, `Search`（Ctrl+F）, `PreviousTab`（PageUp）, `NextTab`（PageDown） |
+| `Input` | `Enabled`, `Toggle`（F1、Select 1 秒長押し）, `Search`（Ctrl+F）, `PreviousTab`（PageUp、LB）, `NextTab`（PageDown、RB）, `Back`（Escape、B、マウスの戻る）, `Navigate`（十字キー、左スティック）, `Submit`（A）, `PreviousSection` / `NextSection`（LT / RT）, `Scroll`（右スティック）, `Pin`（Y）。いずれも `InputAction`。`NavigationRepeatDelay`（0.4 秒）, `NavigationRepeatInterval`（0.1 秒）, `ScrollSpeed`（1500 / 秒） |
 
 設定アセット（`DebuggerSettingsAsset`）: 上記 + `Theme`（TSS）, `StyleSheets`, `Font`。
 

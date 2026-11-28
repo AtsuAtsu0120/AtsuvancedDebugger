@@ -63,10 +63,13 @@ namespace Atsuvanced.Debugger.UI
         {
             _service = service;
             _resources = resources ?? new PanelViewResources(null, null, null);
+            Navigation = new PanelNavigation(service, this);
             Subscribe();
         }
 
         internal PanelShell Shell { get; private set; }
+
+        internal PanelNavigation Navigation { get; }
 
         internal OverlayLayer Overlays { get; private set; }
 
@@ -183,6 +186,8 @@ namespace Atsuvanced.Debugger.UI
             _hostComponent.StartCoroutine(CaptureRoutine());
         }
 
+        public bool IsTextInputFocused => Shell != null && Shell.IsTextInputFocused();
+
         public void Tick(float unscaledDeltaTime)
         {
             if (_host == null)
@@ -192,7 +197,7 @@ namespace Atsuvanced.Debugger.UI
 
             UpdateScale();
             UpdateSafeArea();
-            Shell.Tick();
+            Navigation.Tick(unscaledDeltaTime);
         }
 
         // ---- Host -----------------------------------------------------------------------
@@ -251,7 +256,7 @@ namespace Atsuvanced.Debugger.UI
             if (!_panelSettings.themeStyleSheet)
             {
                 Debug.LogWarning(
-                    "[AtsuvancedDebugger] No theme assigned (DebuggerSettingsAsset missing?). The panel will be unstyled.");
+                    "[AtsuvancedDebugger] No theme assigned (the settings asset has no Theme). The panel will be unstyled.");
             }
 
             // Lives under the service's runner object (one root object in the hierarchy); stands alone without a runner.
@@ -320,10 +325,13 @@ namespace Atsuvanced.Debugger.UI
 
             Overlays = new OverlayLayer(_service.Overlays);
             _safeArea.Add(Overlays.Root);
+
+            Navigation.Attach(documentRoot);
         }
 
         private void ClearReferences()
         {
+            Navigation.Detach();
             _host = null;
             _document = null;
             _panelSettings = null;

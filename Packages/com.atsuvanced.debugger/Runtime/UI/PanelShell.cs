@@ -7,7 +7,7 @@ namespace Atsuvanced.Debugger.UI
     /// <summary>
     ///     The panel frame: tab bar (tabs, close), the current page's header (back, title, page toolbar) and the page
     ///     content area, from the outermost choice to the innermost. Reflects the navigator (tabs, page stacks);
-    ///     built-in navigation (Escape / gamepad B = back, then close) lives here.
+    ///     the Back action (back, then close) is applied here by <see cref="PanelNavigation" />.
     ///     <code>
     /// .atsu-panel
     ///   .atsu-tabbar          .atsu-tabbar__tabs | .atsu-panel__close
@@ -17,6 +17,9 @@ namespace Atsuvanced.Debugger.UI
     /// </summary>
     internal sealed class PanelShell
     {
+        // TextInputBaseField<T>.ussClassName (TextField, IntegerField, FloatField ...).
+        private const string TextInputBaseFieldClass = "unity-base-text-field";
+
         private readonly Button _backButton;
         private readonly Button _closeButton;
         private readonly VisualElement _content;
@@ -38,7 +41,9 @@ namespace Atsuvanced.Debugger.UI
             _service = service;
             _navigator = service.Navigator;
 
-            Root = new VisualElement { name = "atsu-panel", focusable = true };
+            // Focusable so it can hold the focus when nothing else does, but never a navigation target: spatial navigation
+            // would pick it (it contains everything) and get stuck.
+            Root = new VisualElement { name = "atsu-panel", focusable = true, tabIndex = -1 };
             Root.AddToClassList("atsu-panel");
             Root.AddToClassList(UssClasses.Hidden);
 
@@ -75,12 +80,6 @@ namespace Atsuvanced.Debugger.UI
             _content.AddToClassList("atsu-content");
             Root.Add(_content);
 
-            Root.RegisterCallback<NavigationCancelEvent>(evt =>
-            {
-                GoBackOrClose();
-                evt.StopPropagation();
-            });
-
             _navigator.Changed += RefreshChrome;
             _navigator.PageShown += OnPageShown;
             _navigator.PageHidden += OnPageHidden;
@@ -115,14 +114,57 @@ namespace Atsuvanced.Debugger.UI
             Root.AddToClassList(UssClasses.Hidden);
         }
 
-        /// <summary>Escape while nothing in the panel has focus (with focus, NavigationCancelEvent handles it).</summary>
-        public void Tick()
+        public bool IsVisible => _visible;
+
+        /// <summary>
+        ///     Focuses the first on-screen navigable element of the page the user is looking at (the section page before
+        ///     the left list). False when the page has none.
+        /// </summary>
+        public bool FocusContent()
         {
-            if (_visible && Root.focusController?.focusedElement == null && ShortcutInput.WasPressed(KeyCode.Escape))
+            if (!_visible)
             {
-                GoBackOrClose();
+                return false;
+            }
+
+            var active = _navigator.ActivePage?.Content;
+            return DebugNavigation.FocusFirst(active) || DebugNavigation.FocusFirst(_navigator.CurrentPage?.Content) ||
+                   DebugNavigation.FocusFirst(_header);
+        }
+
+        /// <summary>Focuses the selected tab's button (the close button when the tab bar is hidden).</summary>
+        public void FocusCurrentTab()
+        {
+            var id = _navigator.CurrentTabId;
+            if (id != null && _tabButtons.TryGetValue(id, out var button) && DebugNavigation.IsNavigable(button))
+            {
+                button.Focus();
+            }
+            else
+            {
+                DebugNavigation.FocusFirst(Root);
             }
         }
+
+        /// <summary>True while a text field inside the panel has focus.</summary>
+        public bool IsTextInputFocused()
+        {
+            if (!_visible || Root.focusController?.focusedElement is not VisualElement focused || !Root.Contains(focused))
+            {
+                return false;
+            }
+
+            for (var e = focused; e != null && e != Root; e = e.parent)
+            {
+                if (e.ClassListContains(TextInputBaseFieldClass))
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
 
         public void Dispose()
         {
@@ -165,7 +207,8 @@ namespace Atsuvanced.Debugger.UI
             }
         }
 
-        private void GoBackOrClose()
+        /// <summary>The Back action inside the panel: pops the page, or closes the panel on a tab's root page.</summary>
+        public void GoBackOrClose()
         {
             if (!_navigator.Pop())
             {

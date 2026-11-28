@@ -3,10 +3,11 @@ using UnityEngine;
 namespace Atsuvanced.Debugger.UI
 {
     /// <summary>
-    ///     Keyboard / gamepad shortcuts (<see cref="KeyboardSettings" />): toggle the panel, focus the search, previous / next
-    ///     tab (also the gamepad shoulders). Escape / gamepad B (back, then close) is part of the panel itself.
+    ///     Shortcuts on top of <see cref="IDebugService.Input" />: toggle the panel, focus the search, previous / next tab and
+    ///     section (bindings in <see cref="DebuggerInputSettings" />). Focus moves, submit, back and scrolling are part of the
+    ///     panel itself.
     /// </summary>
-    public sealed class KeyboardShortcutsFeature : DebuggerFeature
+    public sealed class InputShortcutsFeature : DebuggerFeature
     {
         protected override void OnInstall()
         {
@@ -14,9 +15,9 @@ namespace Atsuvanced.Debugger.UI
 
         protected override void OnUpdate(float unscaledDeltaTime)
         {
-            var keys = Debugger.Settings.Keyboard;
+            var input = Debugger.Input;
             var panel = Debugger.Panel;
-            if (keys.Enabled && ShortcutInput.WasPressed(keys.Toggle))
+            if (input.WasPerformed(DebugInputActions.Toggle))
             {
                 if (panel.IsVisible)
                 {
@@ -27,19 +28,25 @@ namespace Atsuvanced.Debugger.UI
                     panel.Show();
                 }
             }
-            else if (keys.Enabled && ShortcutInput.WasPressed(keys.Search))
+            else if (input.WasPerformed(DebugInputActions.Search))
             {
                 FocusSearch();
             }
-            else if (panel.IsVisible && ((keys.Enabled && ShortcutInput.WasPressed(keys.PreviousTab)) ||
-                                         ShortcutInput.WasShoulderPressed(-1)))
+            else if (panel.IsVisible && input.WasPerformed(DebugInputActions.PreviousTab))
             {
                 Debugger.Pages.SelectAdjacentTab(-1);
             }
-            else if (panel.IsVisible && ((keys.Enabled && ShortcutInput.WasPressed(keys.NextTab)) ||
-                                         ShortcutInput.WasShoulderPressed(1)))
+            else if (panel.IsVisible && input.WasPerformed(DebugInputActions.NextTab))
             {
                 Debugger.Pages.SelectAdjacentTab(1);
+            }
+            else if (panel.IsVisible && input.WasPerformed(DebugInputActions.PreviousSection))
+            {
+                Debugger.Pages.SelectAdjacentSection(-1);
+            }
+            else if (panel.IsVisible && input.WasPerformed(DebugInputActions.NextSection))
+            {
+                Debugger.Pages.SelectAdjacentSection(1);
             }
         }
 
@@ -60,11 +67,14 @@ namespace Atsuvanced.Debugger.UI
     }
 
     /// <summary>
-    ///     Sets <c>Time.timeScale</c> to 0 while the panel is open when <see cref="GeneralSettings.PauseTimeWhenOpen" />
-    ///     is on.
+    ///     Sets <c>Time.timeScale</c> to 0 while the panel is open when <see cref="IsEnabled" /> is on (off by default):
+    ///     <c>b.Configure&lt;PauseTimeFeature&gt;(f =&gt; f.IsEnabled = true)</c>.
     /// </summary>
     public sealed class PauseTimeFeature : DebuggerFeature
     {
+        /// <summary>Pause while the panel is open. Applies from the next time the panel opens.</summary>
+        public bool IsEnabled { get; set; }
+
         private bool _paused;
         private float _savedTimeScale = 1f;
 
@@ -87,7 +97,7 @@ namespace Atsuvanced.Debugger.UI
                 return;
             }
 
-            if (_paused || !Debugger.Settings.General.PauseTimeWhenOpen)
+            if (_paused || !IsEnabled)
             {
                 return;
             }

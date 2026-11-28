@@ -21,7 +21,7 @@ namespace Atsuvanced.Debugger.UI
         private readonly LogTextCache _text = new(64);
         private readonly VisualElement _lines;
         private readonly Action _openConsole;
-        private readonly DockedConsoleSettings _settings;
+        private readonly int _lineCount;
 
         private readonly IDockedConsole _state;
         private bool _layoutDirty = true;
@@ -30,16 +30,16 @@ namespace Atsuvanced.Debugger.UI
         private int _shownInfo = -1, _shownWarning = -1, _shownError = -1;
         private long _shownLatest = long.MinValue;
 
-        public DockedConsoleView(ConsoleLogBuffer buffer, IDockedConsole state, DockedConsoleSettings settings,
+        public DockedConsoleView(ConsoleLogBuffer buffer, IDockedConsole state, int lines, float opacity,
             Action openConsole)
         {
             _state = state;
-            _settings = settings;
+            _lineCount = Mathf.Clamp(lines, 1, 30);
             _openConsole = openConsole;
             Model = new DockedConsoleModel(buffer);
             name = "atsu-dock";
             AddToClassList("atsu-dock");
-            style.opacity = Mathf.Clamp(settings.Opacity, 0.1f, 1f);
+            style.opacity = Mathf.Clamp(opacity, 0.1f, 1f);
 
             var bar = new VisualElement();
             bar.AddToClassList("atsu-dock__bar");
@@ -111,7 +111,7 @@ namespace Atsuvanced.Debugger.UI
                 return;
             }
 
-            if (Model.Update(_settings.Lines))
+            if (Model.Update(_lineCount))
             {
                 Render();
             }
@@ -140,7 +140,7 @@ namespace Atsuvanced.Debugger.UI
                 }
             }
 
-            var count = Mathf.Clamp(_settings.Lines, 1, 30);
+            var count = _lineCount;
             _lines.style.height = count * LineHeight;
             while (_lineLabels.Count < count)
             {
@@ -182,7 +182,7 @@ namespace Atsuvanced.Debugger.UI
             // Newest line next to the bar: at the bottom of the list when docked at the bottom, at the top when docked at the top.
             var lines = Model.Lines;
             var top = _state.Alignment == ConsoleAlignment.Top;
-            var count = Mathf.Min(_lineLabels.Count, Mathf.Clamp(_settings.Lines, 1, 30));
+            var count = Mathf.Min(_lineLabels.Count, _lineCount);
             for (var i = 0; i < count; i++)
             {
                 var line = _lineLabels[i];

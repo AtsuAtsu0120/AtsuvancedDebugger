@@ -8,14 +8,17 @@ using UnityEngine.UIElements;
 namespace Atsuvanced.Debugger.Editor
 {
     /// <summary>
-    ///     Project Settings &gt; Atsuvanced Debugger (FR-EDT-01): edits the settings asset (Preloaded Assets, no Resources)
-    ///     and toggles <c>ATSU_DEBUGGER_DISABLED</c> for the active build target.
+    ///     Project Settings &gt; Atsuvanced Debugger (FR-EDT-01): creates the settings asset (Create button; nothing creates it
+    ///     automatically), registers it as a Preloaded Asset, edits it, and toggles <c>ATSU_DEBUGGER_DISABLED</c> for the
+    ///     active build target.
     /// </summary>
     internal sealed class DebuggerSettingsProvider : SettingsProvider
     {
         public const string SettingsPath = "Project/Atsuvanced Debugger";
         private Label _assetPath;
         private Toggle _disabledToggle;
+        private VisualElement _preloadWarning;
+        private ScrollView _root;
 
         private SerializedObject _serialized;
 
@@ -29,7 +32,7 @@ namespace Atsuvanced.Debugger.Editor
             return new DebuggerSettingsProvider();
         }
 
-        [MenuItem("Tools/Atsuvanced Debugger/Project Settings", priority = 1)]
+        [MenuItem("Tools/Atsuvanced Debugger/Project Settings", priority = 0)]
         private static void Open()
         {
             SettingsService.OpenProjectSettings(SettingsPath);
@@ -39,35 +42,68 @@ namespace Atsuvanced.Debugger.Editor
         {
             return new[]
             {
-                "Atsuvanced", "Debugger", "Trigger", "Entry Code", "PIN", "Console", "Profiler",
-                "Bug Report",
-                "Pinned", "Theme", "Language", "Shortcut"
+                "Atsuvanced", "Debugger", "Entry Code", "PIN", "Console", "Profiler", "Bug Report", "Theme", "Language", "Shortcut", "Input", "Key Binding", "Gamepad"
             };
         }
 
         public override void OnActivate(string searchContext, VisualElement rootElement)
         {
-            var asset = SettingsBootstrap.EnsureAsset();
-            _serialized = new SerializedObject(asset);
-
-            var root = new ScrollView(ScrollViewMode.Vertical)
+            _root = new ScrollView(ScrollViewMode.Vertical)
                 { horizontalScrollerVisibility = ScrollerVisibility.Hidden };
-            root.style.paddingLeft = 10;
-            root.style.paddingRight = 10;
-            root.style.paddingTop = 4;
-            root.AddToClassList(InspectorElement.ussClassName); // aligned label column like the Inspector
-            rootElement.Add(root);
+            _root.style.paddingLeft = 10;
+            _root.style.paddingRight = 10;
+            _root.style.paddingTop = 4;
+            _root.AddToClassList(InspectorElement.ussClassName); // aligned label column like the Inspector
+            rootElement.Add(_root);
+            Build();
+            _root.schedule.Execute(Refresh).Every(1000);
+        }
+
+        /// <summary>Draws the screen for the current asset (or the Create button when there is none).</summary>
+        private void Build()
+        {
+            _root.Clear();
+            _serialized = null;
+            _assetPath = null;
+            _preloadWarning = null;
 
             var title = new Label("Atsuvanced Debugger");
             title.style.fontSize = 19;
             title.style.unityFontStyleAndWeight = FontStyle.Bold;
             title.style.marginBottom = 6;
-            root.Add(title);
+            _root.Add(title);
+
+            _disabledToggle = new Toggle("Disable for current build target (ATSU_DEBUGGER_DISABLED)");
+            _disabledToggle.tooltip =
+                "Turns every API into a no-op and excludes the settings asset and theme from builds of this target.";
+            _disabledToggle.RegisterValueChangedCallback(e => DefineSymbolMenu.SetDisabled(e.newValue));
+
+            var asset = SettingsBootstrap.Find();
+            if (asset == null)
+            {
+                BuildMissing();
+                Refresh();
+                return;
+            }
+
+            _serialized = new SerializedObject(asset);
 
             _assetPath = new Label();
             _assetPath.style.color = new Color(0.6f, 0.6f, 0.6f);
             _assetPath.style.marginBottom = 4;
-            root.Add(_assetPath);
+            _root.Add(_assetPath);
+
+            _preloadWarning = new VisualElement();
+            _preloadWarning.Add(new HelpBox(
+                "The settings asset is not a Preloaded Asset (players load it from there). " +
+                "Builds register it again automatically; register it now to keep Project Settings in sync.", HelpBoxMessageType.Warning));
+            _preloadWarning.Add(new Button(() =>
+            {
+                SettingsBootstrap.SetPreloaded(asset, true);
+                Refresh();
+            }) { text = "Register as Preloaded Asset" });
+            _preloadWarning.style.marginBottom = 6;
+            _root.Add(_preloadWarning);
 
             var buttons = new VisualElement { style = { flexDirection = FlexDirection.Row, marginBottom = 8 } };
             buttons.Add(new Button(() =>
@@ -88,20 +124,17 @@ namespace Atsuvanced.Debugger.Editor
 
                 DeleteSavedState();
             }) { text = "Clear Saved State" });
-            root.Add(buttons);
+            _root.Add(buttons);
 
-            _disabledToggle = new Toggle("Disable for current build target (ATSU_DEBUGGER_DISABLED)");
-            _disabledToggle.tooltip =
-                "Turns every API into a no-op and excludes the settings asset and theme from builds of this target.";
-            _disabledToggle.RegisterValueChangedCallback(e => DefineSymbolMenu.SetDisabled(e.newValue));
-            root.Add(_disabledToggle);
+            _root.Add(_disabledToggle);
 
             var help = new HelpBox("Changes apply the next time the debugger initializes (enter Play Mode again). " +
-                                   "The asset is registered as a Preloaded Asset, so it is available in players without a Resources folder.",
+                                   "Features (trigger, pins, docked console / profiler, pause) are configured in code " +
+                                   "with DebuggerBuilder.Configure<T>, not here.",
                 HelpBoxMessageType.Info);
             help.style.marginTop = 6;
             help.style.marginBottom = 6;
-            root.Add(help);
+            _root.Add(help);
 
             // Settings first (expanded, without the "Settings" foldout), then the UI resources; no "Script" row.
             var settings = _serialized.FindProperty("_settings");
@@ -111,7 +144,7 @@ namespace Atsuvanced.Debugger.Editor
                  child.NextVisible(enter) && !SerializedProperty.EqualContents(child, end);
                  enter = false)
             {
-                root.Add(Field(child));
+                _root.Add(Field(child));
             }
 
             var it = _serialized.GetIterator();
@@ -122,11 +155,32 @@ namespace Atsuvanced.Debugger.Editor
                     continue;
                 }
 
-                root.Add(Field(it));
+                _root.Add(Field(it));
             }
 
-            root.schedule.Execute(Refresh).Every(1000);
             Refresh();
+        }
+
+        private void BuildMissing()
+        {
+            var help = new HelpBox(
+                "This project has no settings asset yet. Play Mode works with the default settings, but builds stop " +
+                "until it exists. Create it to edit the settings here; it is saved at " + SettingsBootstrap.DefaultAssetPath +
+                " and registered as a Preloaded Asset (no Resources folder).", HelpBoxMessageType.Warning);
+            help.style.marginBottom = 6;
+            _root.Add(help);
+
+            var create = new Button(() =>
+            {
+                SettingsBootstrap.Create();
+                Build();
+            }) { text = "Create Settings Asset" };
+            create.style.height = 28;
+            create.style.alignSelf = Align.FlexStart;
+            create.style.marginBottom = 8;
+            _root.Add(create);
+
+            _root.Add(_disabledToggle);
         }
 
         private PropertyField Field(SerializedProperty property)
@@ -138,13 +192,25 @@ namespace Atsuvanced.Debugger.Editor
 
         private void Refresh()
         {
-            if (_serialized?.targetObject == null)
+            _disabledToggle?.SetValueWithoutNotify(DefineSymbolMenu.IsDisabled());
+
+            // The asset was created or deleted elsewhere (Project window, another Project Settings window).
+            var asset = SettingsBootstrap.Find();
+            if ((asset == null) != (_serialized == null) ||
+                (_serialized != null && _serialized.targetObject != asset))
+            {
+                Build();
+                return;
+            }
+
+            if (_serialized == null)
             {
                 return;
             }
 
-            _assetPath.text = AssetDatabase.GetAssetPath(_serialized.targetObject);
-            _disabledToggle.SetValueWithoutNotify(DefineSymbolMenu.IsDisabled());
+            _assetPath.text = AssetDatabase.GetAssetPath(asset);
+            _preloadWarning.style.display =
+                SettingsBootstrap.IsPreloaded(asset) ? DisplayStyle.None : DisplayStyle.Flex;
         }
 
         private static string BugReportFolder(DebuggerSettingsAsset asset)

@@ -22,6 +22,9 @@ namespace Atsuvanced.Debugger
         /// <summary>Captures the screen with the debugger UI hidden. Must call back exactly once (null on failure).</summary>
         void CaptureScreenshot(Action<byte[]> onCaptured);
 
+        /// <summary>True while a text field of the panel has keyboard focus (typing keys do not trigger shortcuts).</summary>
+        bool IsTextInputFocused { get; }
+
         /// <summary>Per-frame update (layout, built-in navigation keys), after the overlays were updated.</summary>
         void Tick(float unscaledDeltaTime);
     }
@@ -29,6 +32,8 @@ namespace Atsuvanced.Debugger
     internal sealed class NullPanelView : IDebugPanelView
     {
         public static readonly NullPanelView Instance = new();
+
+        public bool IsTextInputFocused => false;
 
         public void Show()
         {
