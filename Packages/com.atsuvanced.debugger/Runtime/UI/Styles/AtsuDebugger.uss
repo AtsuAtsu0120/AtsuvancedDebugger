@@ -318,12 +318,18 @@
 .atsu-trigger {
     width: 48px;
     height: 48px;
-    background-color: rgba(255, 255, 255, 0.06);
+    /* Invisible at rest. A tap flashes it and it fades out after release. */
+    background-color: rgba(0, 0, 0, 0);
     border-radius: 8px;
+    transition-property: background-color;
+    transition-duration: 0.35s;
+    transition-timing-function: ease-out;
 }
 
 .atsu-trigger--pressed {
     background-color: rgba(255, 255, 255, 0.2);
+    /* Appear instantly on press; the fade applies only when returning to rest. */
+    transition-duration: 0s;
 }
 
 .atsu-trigger--error {
