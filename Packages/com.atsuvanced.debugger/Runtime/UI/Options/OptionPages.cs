@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.UIElements;
@@ -254,6 +255,10 @@ namespace Atsuvanced.Debugger.UI
         private bool _dirty = true;
         private bool _listedValid;
         private Button _unpinAll;
+        private PinnedOverlayFeature _overlay;
+        private Button _showAll;
+        private readonly Button[] _colorSwitches = new Button[5];
+        private readonly int[] _counts = new int[5];
 
         public PinnedOptionsPage() : base(DebuggerStrings.Get("pinned.title"))
         {
@@ -271,7 +276,126 @@ namespace Atsuvanced.Debugger.UI
         protected override VisualElement CreateContent()
         {
             View = new OptionListView(Debugger, string.Empty, false, DebuggerStrings.Get("pinned.empty"));
-            return View;
+            _overlay = Debugger.GetFeature<PinnedOverlayFeature>();
+            if (_overlay == null)
+            {
+                return View;
+            }
+
+            var root = new VisualElement();
+            root.AddToClassList("atsu-pinned-page");
+            root.Add(CreateVisibilityBar());
+            View.style.flexGrow = 1;
+            root.Add(View);
+            return root;
+        }
+
+        /// <summary>
+        ///     The switches above the list: "Show on screen" (every pinned list over the game) and one per color. Null when
+        ///     <see cref="PinnedOverlayFeature" /> is not installed.
+        /// </summary>
+        public VisualElement VisibilityBar { get; private set; }
+
+        private VisualElement CreateVisibilityBar()
+        {
+            VisibilityBar = new VisualElement();
+            VisibilityBar.AddToClassList("atsu-pinned-bar");
+
+            _showAll = CreateSwitch(DebuggerStrings.Get("pinned.showOnScreen"), PinColor.None,
+                () => _overlay.IsVisible = !_overlay.IsVisible);
+            VisibilityBar.Add(_showAll);
+
+            foreach (var color in PinColors.All)
+            {
+                var c = color;
+                var chip = CreateSwitch(DebuggerStrings.Get("pinned.color." + PinColors.Key(c)), c,
+                    () => _overlay.SetColorVisible(c, !_overlay.IsColorVisible(c)));
+                _colorSwitches[(int)c] = chip;
+                VisibilityBar.Add(chip);
+            }
+
+            UpdateVisibilityBar();
+            return VisibilityBar;
+        }
+
+        private Button CreateSwitch(string text, PinColor color, Action clicked)
+        {
+            var b = new Button(clicked);
+            b.AddToClassList("atsu-chip");
+            b.AddToClassList("atsu-pinned-bar__switch");
+            var dot = new VisualElement();
+            dot.AddToClassList("atsu-pinned-bar__dot");
+            if (PinColors.IsColor(color))
+            {
+                dot.AddToClassList("atsu-pinned-bar__dot--" + PinColors.Key(color));
+            }
+            else
+            {
+                dot.AddToClassList("atsu-pinned-bar__dot--all");
+            }
+
+            b.Add(dot);
+            var label = new Label(text);
+            label.AddToClassList("atsu-pinned-bar__label");
+            b.Add(label);
+            var count = new Label();
+            count.AddToClassList("atsu-chip__count");
+            b.Add(count);
+            return b;
+        }
+
+        /// <summary>Same as pressing "Show on screen" (<see cref="PinColor.None" />) or a color's switch.</summary>
+        internal void PressVisibilitySwitch(PinColor color)
+        {
+            if (_overlay == null)
+            {
+                return;
+            }
+
+            if (PinColors.IsColor(color))
+            {
+                _overlay.SetColorVisible(color, !_overlay.IsColorVisible(color));
+            }
+            else
+            {
+                _overlay.IsVisible = !_overlay.IsVisible;
+            }
+        }
+
+        private void OnVisibilityChanged()
+        {
+            UpdateVisibilityBar();
+        }
+
+        private void UpdateVisibilityBar()
+        {
+            if (VisibilityBar == null || _overlay == null)
+            {
+                return;
+            }
+
+            var all = _overlay.IsVisible;
+            _showAll.EnableInClassList("atsu-pinned-bar__switch--on", all);
+            foreach (var color in PinColors.All)
+            {
+                var chip = _colorSwitches[(int)color];
+                chip.EnableInClassList("atsu-pinned-bar__switch--on", _overlay.IsColorVisible(color));
+                // The color switches keep their own state while everything is hidden; they only look inactive.
+                chip.EnableInClassList("atsu-pinned-bar__switch--muted", !all);
+                _counts[(int)color] = 0;
+            }
+
+            foreach (var o in Debugger.Options.PinnedOptions)
+            {
+                _counts[(int)Debugger.Options.GetPinColor(o)]++;
+            }
+
+            foreach (var color in PinColors.All)
+            {
+                var n = _counts[(int)color];
+                var count = _colorSwitches[(int)color].Q<Label>(className: "atsu-chip__count");
+                count.text = n > 0 ? n.ToString(System.Globalization.CultureInfo.InvariantCulture) : string.Empty;
+            }
         }
 
         protected override VisualElement CreateToolbar()
@@ -285,6 +409,11 @@ namespace Atsuvanced.Debugger.UI
         protected override void OnShow()
         {
             Debugger.Options.PinChanged += OnPinChanged;
+            if (_overlay != null)
+            {
+                _overlay.VisibilityChanged += OnVisibilityChanged;
+            }
+
             if (!_listedValid)
             {
                 _listed.Clear();
@@ -303,6 +432,11 @@ namespace Atsuvanced.Debugger.UI
         protected override void OnHide()
         {
             Debugger.Options.PinChanged -= OnPinChanged;
+            if (_overlay != null)
+            {
+                _overlay.VisibilityChanged -= OnVisibilityChanged;
+            }
+
             // Closing the panel drops the unpinned rows; switching tabs keeps them.
             if (!Debugger.Panel.IsVisible)
             {
@@ -354,6 +488,7 @@ namespace Atsuvanced.Debugger.UI
             _dirty = false;
             View.SetFilter(OptionTreeFilter.ForOptions(Debugger.Options, _listed), scrollToTop);
             UpdateUnpinAllButton();
+            UpdateVisibilityBar();
         }
 
         /// <summary>Same as pressing "Unpin All" (first press arms, second press within 3 seconds unpins).</summary>

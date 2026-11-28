@@ -117,6 +117,7 @@ namespace Atsuvanced.Debugger.Tests
         public void SettingsClone_IsDeep()
         {
             var s = new DebuggerSettings();
+            s.Input.EnsureDefaults();
             var c = s.Clone();
             c.General.UiScale = 2f;
             c.Input.Toggle.ApplyBindingOverride(0, "<Keyboard>/f2");
@@ -308,6 +309,85 @@ namespace Atsuvanced.Debugger.Tests
             s.Tick(0f);
             Assert.IsFalse(s.Overlays.Find(DebugOverlayIds.Pinned(PinColor.Yellow)).IsShown);
             Assert.IsTrue(s.Overlays.Find(DebugOverlayIds.Pinned(PinColor.Blue)).IsShown);
+            s.Dispose();
+        }
+
+        [Test]
+        public void PinnedOverlay_CanBeHiddenEntirelyOrPerColor_AndIsPersisted()
+        {
+            var storage = new MemoryDebuggerStorage();
+            var s = TestDebugger.Create(storage);
+            s.AddOption(OptionDefinition.FromMethod("A", () => { }, "X"));
+            s.AddOption(OptionDefinition.FromMethod("B", () => { }, "X"));
+            s.PinOption("A", PinColor.Red);
+            s.PinOption("B", PinColor.Blue);
+            var red = s.Overlays.Find(DebugOverlayIds.Pinned(PinColor.Red));
+            var blue = s.Overlays.Find(DebugOverlayIds.Pinned(PinColor.Blue));
+            var f = s.GetFeature<PinnedOverlayFeature>();
+            var changes = 0;
+            f.VisibilityChanged += () => changes++;
+
+            f.SetColorVisible(PinColor.Red, false);
+            s.Tick(0f);
+            Assert.IsFalse(red.IsShown);
+            Assert.IsTrue(blue.IsShown);
+
+            f.IsVisible = false;
+            s.Tick(0f);
+            Assert.IsFalse(red.IsShown);
+            Assert.IsFalse(blue.IsShown, "Show on screen off hides every color.");
+            Assert.AreEqual(2, s.Options.PinnedOptions.Count, "Hiding keeps the pins.");
+            Assert.AreEqual(2, changes);
+
+            s.Dispose();
+
+            // Restored on the next launch.
+            var s2 = TestDebugger.Create(storage);
+            s2.AddOption(OptionDefinition.FromMethod("A", () => { }, "X"));
+            s2.AddOption(OptionDefinition.FromMethod("B", () => { }, "X"));
+            var f2 = s2.GetFeature<PinnedOverlayFeature>();
+            Assert.IsFalse(f2.IsVisible);
+            Assert.IsFalse(f2.IsColorVisible(PinColor.Red));
+            Assert.IsTrue(f2.IsColorVisible(PinColor.Blue));
+
+            f2.IsVisible = true;
+            s2.Tick(0f);
+            Assert.IsTrue(s2.Overlays.Find(DebugOverlayIds.Pinned(PinColor.Blue)).IsShown);
+            Assert.IsFalse(s2.Overlays.Find(DebugOverlayIds.Pinned(PinColor.Red)).IsShown);
+            s2.Dispose();
+        }
+
+        [Test]
+        public void PinnedTab_VisibilityBar_TogglesTheOverlay()
+        {
+            var s = TestDebugger.Create(new MemoryDebuggerStorage());
+            s.AddOption(OptionDefinition.FromMethod("A", () => { }, "X"));
+            s.PinOption("A", PinColor.Green);
+            s.ShowDebugPanel(DebugTabIds.Pinned);
+            var page = (PinnedOptionsPage)((SectionedPage)s.Pages.CurrentPage).CurrentSectionPage;
+            var f = s.GetFeature<PinnedOverlayFeature>();
+
+            Assert.IsNotNull(page.VisibilityBar);
+            var switches = page.VisibilityBar.Query<Button>(className: "atsu-pinned-bar__switch").ToList();
+            Assert.AreEqual(5, switches.Count, "Show on screen + four colors.");
+            Assert.IsTrue(switches.All(b => b.ClassListContains("atsu-pinned-bar__switch--on")));
+            Assert.AreEqual("1", switches[3].Q<Label>(className: "atsu-chip__count").text, "Green has one pin.");
+
+            page.PressVisibilitySwitch(PinColor.Green);
+            Assert.IsFalse(f.IsColorVisible(PinColor.Green));
+            Assert.IsFalse(switches[3].ClassListContains("atsu-pinned-bar__switch--on"));
+
+            page.PressVisibilitySwitch(PinColor.None);
+            Assert.IsFalse(f.IsVisible);
+            Assert.IsFalse(switches[0].ClassListContains("atsu-pinned-bar__switch--on"));
+            Assert.IsTrue(switches[1].ClassListContains("atsu-pinned-bar__switch--muted"));
+
+            // Without the overlay feature the bar is left out.
+            var none = TestDebugger.Create(new MemoryDebuggerStorage(), configure: b => b.Remove<PinnedOverlayFeature>());
+            none.ShowDebugPanel(DebugTabIds.Pinned);
+            var page2 = (PinnedOptionsPage)((SectionedPage)none.Pages.CurrentPage).CurrentSectionPage;
+            Assert.IsNull(page2.VisibilityBar);
+            none.Dispose();
             s.Dispose();
         }
 

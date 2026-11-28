@@ -245,6 +245,54 @@ namespace Atsuvanced.Debugger.Tests
         }
 
         [Test]
+        public void InputSettings_HaveNoActionsUntilEnsureDefaults()
+        {
+            // Field initializers run while the settings asset loads, where composites fail in players.
+            var input = new DebuggerInputSettings();
+            Assert.IsNull(input.Toggle);
+            Assert.IsNull(input.Search);
+
+            Assert.IsTrue(input.EnsureDefaults());
+            foreach (var id in new[]
+                     {
+                         DebugInputActions.Toggle, DebugInputActions.Search, DebugInputActions.PreviousTab,
+                         DebugInputActions.NextTab, DebugInputActions.Back, DebugInputActions.Navigate,
+                         DebugInputActions.Submit, DebugInputActions.PreviousSection, DebugInputActions.NextSection,
+                         DebugInputActions.Scroll, DebugInputActions.Pin
+                     })
+            {
+                Assert.AreEqual(id, input.Get(id)?.name, id);
+            }
+
+            Assert.AreEqual("<Keyboard>/f1", input.Toggle.bindings[0].path);
+            Assert.IsTrue(input.Search.bindings[0].isComposite);
+            Assert.IsFalse(input.EnsureDefaults(), "Nothing left to fill.");
+        }
+
+        [Test]
+        public void EnsureDefaults_FillsUnnamedActions_AndKeepsClearedOnes()
+        {
+            var input = new DebuggerInputSettings
+            {
+                Toggle = new InputAction(), // what the serializer makes for a field it never saved
+                Back = new InputAction(DebugInputActions.Back, InputActionType.Button) // bindings cleared by the user
+            };
+
+            input.EnsureDefaults();
+            Assert.AreEqual(DebugInputActions.Toggle, input.Toggle.name);
+            Assert.AreEqual(2, input.Toggle.bindings.Count);
+            Assert.AreEqual(0, input.Back.bindings.Count);
+        }
+
+        [Test]
+        public void Builder_FillsDefaults_BeforeConfigureSettings()
+        {
+            var builder = new DebuggerBuilder(new DebuggerSettings());
+            Assert.IsNotNull(builder.Settings.Input.Toggle);
+            Assert.AreEqual("<Keyboard>/f1", builder.Settings.Input.Toggle.bindings[0].path);
+        }
+
+        [Test]
         public void SettingsActions_AreCopied_AndRebindable()
         {
             var settings = new DebuggerSettings();

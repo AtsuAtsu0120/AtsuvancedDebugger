@@ -257,6 +257,7 @@ d.GetFeature<DockedProfilerFeature>().IsDocked = true;    // FPS / ms / メモ�
 - 色ごとの位置（四隅）と、幅・最大の高さ・透明度は `PinnedOverlayFeature` のプロパティで変更します（`b.Configure<PinnedOverlayFeature>(f => f.BlueCorner = OverlayCorner.TopLeft)`）
 - 見出し（**Pinned** と件数）をタップすると最小化 / 復元します（状態は次回の起動でも保持）
 - **Pinned** タブに Pin 中のオプションがツリーの形で並びます。行の丸ボタンで個別に外せます（外した行はパネルを閉じるまで残るので、押し直せば戻せます）。ヘッダーの **Unpin All** は 2 回押すと全解除します（1 回目は確認表示、3 秒で戻る）。全解除は、今は登録されていないオプションの保存済みの Pin も消します
+- **Pinned** タブの一覧の上に、画面への表示を切り替えるスイッチが並びます。**画面に表示** をオフにするとゲーム画面上の Pin をすべて消し、**赤 / 黄 / 緑 / 青** で色ごとに出し分けます（Pin 自体は外れません。丸が塗られていれば表示、輪だけなら非表示。数字はその色の Pin の数）。状態は次回の起動でも保持します。コードからは `GetFeature<PinnedOverlayFeature>()` の `IsVisible` / `SetColorVisible(color, visible)`
 - 名前での Pin は同名のオプション（例: 敵の HP）すべてに当たります。`"Player/Status/HP"` のように Id（カテゴリ + 名前）で指定してください
 - Pin は Id と色で覚えるので、後から登録されたオプション（再スポーンした敵など）にも同じ色で自動で付きます
 
