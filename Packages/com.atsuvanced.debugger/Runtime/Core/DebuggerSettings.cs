@@ -182,37 +182,37 @@ namespace Atsuvanced.Debugger
         public bool Enabled = true;
 
         [Tooltip("Opens / closes the panel (always listening).")]
-        public InputAction Toggle = DebugInputActions.CreateDefault(DebugInputActions.Toggle);
+        public InputAction Toggle;
 
         [Tooltip("Opens the Search tab and focuses the search field (always listening; opens the panel if needed).")]
-        public InputAction Search = DebugInputActions.CreateDefault(DebugInputActions.Search);
+        public InputAction Search;
 
         [Tooltip("Selects the previous tab (while the panel is open).")]
-        public InputAction PreviousTab = DebugInputActions.CreateDefault(DebugInputActions.PreviousTab);
+        public InputAction PreviousTab;
 
         [Tooltip("Selects the next tab (while the panel is open).")]
-        public InputAction NextTab = DebugInputActions.CreateDefault(DebugInputActions.NextTab);
+        public InputAction NextTab;
 
         [Tooltip("Goes back one page, then closes the panel; closes an open dropdown / the PIN pad first.")]
-        public InputAction Back = DebugInputActions.CreateDefault(DebugInputActions.Back);
+        public InputAction Back;
 
         [Tooltip("Moves the focus inside the panel (Vector2: D-pad, left stick). Holding repeats.")]
-        public InputAction Navigate = DebugInputActions.CreateDefault(DebugInputActions.Navigate);
+        public InputAction Navigate;
 
         [Tooltip("Presses the focused element (gamepad South / A).")]
-        public InputAction Submit = DebugInputActions.CreateDefault(DebugInputActions.Submit);
+        public InputAction Submit;
 
         [Tooltip("Selects the previous section of the tab (left list).")]
-        public InputAction PreviousSection = DebugInputActions.CreateDefault(DebugInputActions.PreviousSection);
+        public InputAction PreviousSection;
 
         [Tooltip("Selects the next section of the tab (left list).")]
-        public InputAction NextSection = DebugInputActions.CreateDefault(DebugInputActions.NextSection);
+        public InputAction NextSection;
 
         [Tooltip("Scrolls the list or text under the focus (Vector2: right stick).")]
-        public InputAction Scroll = DebugInputActions.CreateDefault(DebugInputActions.Scroll);
+        public InputAction Scroll;
 
         [Tooltip("Moves the option under the cursor to the next pin color: none, red, yellow, green, blue (gamepad North / Y).")]
-        public InputAction Pin = DebugInputActions.CreateDefault(DebugInputActions.Pin);
+        public InputAction Pin;
 
         [Tooltip("Seconds a Navigate direction is held before it repeats.")] [Min(0.05f)]
         public float NavigationRepeatDelay = 0.4f;
@@ -222,6 +222,43 @@ namespace Atsuvanced.Debugger
 
         [Tooltip("Scroll speed of the Scroll action at full tilt, in UI points per second.")] [Min(1f)]
         public float ScrollSpeed = 1500f;
+
+        /// <summary>
+        ///     Fills every built-in action that is missing (null, or never set: an unnamed action the serializer made) with
+        ///     <see cref="DebugInputActions.CreateDefault" />. Actions that exist are kept, even with no bindings.
+        ///     <para>
+        ///         The defaults are not field initializers on purpose: those run while the settings asset is being loaded,
+        ///         where building a composite binding (Ctrl+F) initializes the Input System and fails in players.
+        ///     </para>
+        /// </summary>
+        /// <returns>True if an action was added.</returns>
+        public bool EnsureDefaults()
+        {
+            var changed = false;
+            Toggle = Fill(Toggle, DebugInputActions.Toggle, ref changed);
+            Search = Fill(Search, DebugInputActions.Search, ref changed);
+            PreviousTab = Fill(PreviousTab, DebugInputActions.PreviousTab, ref changed);
+            NextTab = Fill(NextTab, DebugInputActions.NextTab, ref changed);
+            Back = Fill(Back, DebugInputActions.Back, ref changed);
+            Navigate = Fill(Navigate, DebugInputActions.Navigate, ref changed);
+            Submit = Fill(Submit, DebugInputActions.Submit, ref changed);
+            PreviousSection = Fill(PreviousSection, DebugInputActions.PreviousSection, ref changed);
+            NextSection = Fill(NextSection, DebugInputActions.NextSection, ref changed);
+            Scroll = Fill(Scroll, DebugInputActions.Scroll, ref changed);
+            Pin = Fill(Pin, DebugInputActions.Pin, ref changed);
+            return changed;
+        }
+
+        private static InputAction Fill(InputAction action, string id, ref bool changed)
+        {
+            if (action != null && !string.IsNullOrEmpty(action.name))
+            {
+                return action;
+            }
+
+            changed = true;
+            return DebugInputActions.CreateDefault(id);
+        }
 
         /// <summary>The action of a built-in id (<see cref="DebugInputActions" />), or null.</summary>
         public InputAction Get(string id)

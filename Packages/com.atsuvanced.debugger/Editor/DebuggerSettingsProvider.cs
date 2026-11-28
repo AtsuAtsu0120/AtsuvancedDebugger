@@ -86,6 +86,12 @@ namespace Atsuvanced.Debugger.Editor
                 return;
             }
 
+            // Show the default bindings (the asset only has what the serializer made for actions it never saved).
+            if (asset.Settings.Input.EnsureDefaults())
+            {
+                EditorUtility.SetDirty(asset);
+            }
+
             _serialized = new SerializedObject(asset);
 
             _assetPath = new Label();
