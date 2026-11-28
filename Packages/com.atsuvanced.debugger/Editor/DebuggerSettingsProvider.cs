@@ -95,8 +95,8 @@ namespace Atsuvanced.Debugger.Editor
 
             _preloadWarning = new VisualElement();
             _preloadWarning.Add(new HelpBox(
-                "The settings asset is not a Preloaded Asset, so players cannot load it and builds stop. " +
-                "Register it to fix this.", HelpBoxMessageType.Warning));
+                "The settings asset is not a Preloaded Asset (players load it from there). " +
+                "Builds register it again automatically; register it now to keep Project Settings in sync.", HelpBoxMessageType.Warning));
             _preloadWarning.Add(new Button(() =>
             {
                 SettingsBootstrap.SetPreloaded(asset, true);

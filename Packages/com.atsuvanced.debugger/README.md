@@ -470,7 +470,7 @@ public sealed class NetworkFeature : DebuggerFeature
 `Edit > Project Settings > Atsuvanced Debugger`（または `Tools > Atsuvanced Debugger > Project Settings`）で設定アセットを編集します。初めて開いたときは **Create Settings Asset** を押してアセットを作ります。`Assets/AtsuvancedDebugger/AtsuDebuggerSettings.asset` に作られ、Preloaded Assets に登録されます（Resources は使いません）。アセットが勝手に作られることはありません。
 
 - アセットがなくても Play Mode は既定の設定で動きます（Console に作成を促す警告が出ます）
-- ビルドは、アセットがない、または Preloaded Assets に入っていないと、理由を表示して止まります。Preloaded Assets から外れているときは、画面の **Register as Preloaded Asset** で戻せます
+- ビルドは、アセットがないと理由を表示して止まります。Preloaded Assets から外れているときは、ビルドの前処理で登録し直します（画面の **Register as Preloaded Asset** でも戻せます）
 
 - エントリーコード（PIN）、言語（Auto / English / 日本語）、テーマ（Dark / Light）、ショートカット（入力）、ログの件数、バグ報告の保存先など
 - トリガー・Pin・Docked Console / Profiler・一時停止など Feature の設定はここには無く、コードで `Configure<T>` を使って行います

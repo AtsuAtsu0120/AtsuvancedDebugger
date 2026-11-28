@@ -74,8 +74,10 @@ namespace Atsuvanced.Debugger.Editor
     }
 
     /// <summary>
-    ///     Stops builds whose settings asset is missing or not a Preloaded Asset (the panel would be unstyled). Builds with
-    ///     <c>ATSU_DEBUGGER_DISABLED</c> are not checked, and the asset (and with it the theme) is left out of them.
+    ///     Puts the settings asset into the state each build needs: registered as a Preloaded Asset for normal builds (stops
+    ///     the build when there is no asset, since the panel would be unstyled), left out of builds with
+    ///     <c>ATSU_DEBUGGER_DISABLED</c> (and put back afterwards). Because every build sets the state itself, a failed
+    ///     disabled build that left the asset unregistered is fixed by the next normal build.
     /// </summary>
     internal sealed class SettingsBuildProcessor : IPreprocessBuildWithReport, IPostprocessBuildWithReport
     {
@@ -109,16 +111,15 @@ namespace Atsuvanced.Debugger.Editor
 
             if (!SettingsBootstrap.IsPreloaded(asset))
             {
-                throw new BuildFailedException(
-                    $"[AtsuvancedDebugger] The settings asset ({AssetDatabase.GetAssetPath(asset)}) is not a Preloaded Asset, " +
-                    "so players cannot load it. Register it in Project Settings > Atsuvanced Debugger.");
+                SettingsBootstrap.SetPreloaded(asset, true);
+                Debug.Log($"[AtsuvancedDebugger] Registered the settings asset ({AssetDatabase.GetAssetPath(asset)}) " +
+                          "as a Preloaded Asset for this build.");
             }
         }
 
         public void OnPostprocessBuild(BuildReport report)
         {
-            // Not called when the build fails: the asset then stays unregistered, and Project Settings offers to register
-            // it again (the next enabled build stops with that message).
+            // Not called when the build fails: the asset then stays unregistered until the next normal build registers it.
             if (s_removed != null)
             {
                 SettingsBootstrap.SetPreloaded(s_removed, true);

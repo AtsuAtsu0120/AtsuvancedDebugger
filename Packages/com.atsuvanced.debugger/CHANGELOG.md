@@ -16,7 +16,7 @@ v0.4（Pin・常駐表示・永続化）、v0.5（Profiler）、v0.6（Bug Repor
 ### Changed — 設定アセットを自動で作らない
 - プレイモードに入るとき・ビルドのとき・メニューから、設定アセットを自動で作るのをやめた。Project Settings > Atsuvanced Debugger の **Create Settings Asset** でだけ作る（作成時にパッケージのテーマを入れ、Preloaded Assets に登録する）
 - Project Settings で、アセットが Preloaded Assets に入っていなければ警告と **Register as Preloaded Asset** ボタンを出す
-- ビルドは、アセットがない / Preloaded Assets に入っていないと `BuildFailedException` で止まる（以前は黙って作って登録していた）。`ATSU_DEBUGGER_DISABLED` のビルドは対象外で、今まで通りアセットを外す
+- ビルドは、アセットがないと `BuildFailedException` で止まる（以前は黙って作っていた）。Preloaded Assets から外れていれば、前処理で登録し直してログを出す。`ATSU_DEBUGGER_DISABLED` のビルドは対象外で、今まで通りアセットを外す
 - Editor の Play Mode はアセットがなくても、パッケージのテーマと既定の設定で動く（作成を促す警告を 1 回出す）
 - メニュー `Tools > Atsuvanced Debugger > Settings` を削除した（`Tools > Atsuvanced Debugger > Project Settings` を使う）
 
